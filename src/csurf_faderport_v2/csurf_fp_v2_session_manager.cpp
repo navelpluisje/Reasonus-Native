@@ -7,6 +7,7 @@
 #include "../shared/csurf_context.hpp"
 #include "../shared/csurf_daw.hpp"
 #include "../shared/csurf_faderport_ui_imgui_utils.hpp"
+#include "../shared/csurf_link_parameter.hpp"
 #include "../shared/csurf_reasonus_settings.hpp"
 #include "../shared/csurf_session_manager_actions.hpp"
 #include "../shared/csurf_utils.hpp"
@@ -568,10 +569,21 @@ public:
     }
 
     void HandleSessionNavEncoderChange(const int value) const {
-        if (hasBit(value, 6)) {
-            HandleEncoderDecrement(value - 64);
+        const int detents = hasBit(value, 6) ? -(value - 64) : value;
+
+        // With Link engaged the encoder belongs to the FX parameter Link points
+        // at (shift for fine steps). It must not also run the session navigation
+        // below: that would walk away from the very track whose plug-in is being
+        // edited.
+        if (context->GetLastTouchedFxMode()) {
+            ReaSonusLinkParameter::Nudge(detents, context->GetShiftLeft());
+            return;
+        }
+
+        if (detents < 0) {
+            HandleEncoderDecrement(-detents);
         } else {
-            HandleEncoderIncrement(value);
+            HandleEncoderIncrement(detents);
         }
     }
 };

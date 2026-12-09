@@ -3,6 +3,7 @@ target_sources(${PROJECT_NAME}
         csurf_api.cpp
         csurf_context.cpp
         csurf_daw.cpp
+        csurf_link_parameter.cpp
         csurf_transport_manager.cpp
         csurf_faderport_ui_utils.cpp
         csurf_faderport_ui_imgui_utils.cpp
