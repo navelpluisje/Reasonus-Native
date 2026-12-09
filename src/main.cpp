@@ -26,6 +26,7 @@
 // ReSharper disable once CppUnusedIncludeDirective
 #include "resource.h"
 #include "shared/csurf.h"
+#include "shared/csurf_midi_watcher.hpp"
 #include "shared/csurf_daw.hpp"
 
 constexpr int MOMENTARY_TIMEOUT = 500;
@@ -81,6 +82,7 @@ extern "C" {
             ACTION_UI_FP_V2_CONTROL_PANEL::Unregister();
             ACTION_UI_PLUGIN_TYPE_MAPPING::Unregister();
             ACTION_UI_TRANSLATIONS_EDITOR::Unregister();
+            ReaSonusMidiWatcher::Shutdown();
 
             return 0;
         }
@@ -133,6 +135,10 @@ extern "C" {
         ACTION_UI_TRANSLATIONS_EDITOR::Register();
         ACTION_UI_FP_V2_DISPLAY_WIDGET::Register();
   
+        // Watch for MIDI hardware coming and going, so a FaderPort switched on after
+        // REAPER has started still reaches its surface.
+        ReaSonusMidiWatcher::Start();
+
         reaper_plugin_info->Register("csurf", &csurf_faderport_8_reg);
         reaper_plugin_info->Register("csurf", &csurf_faderport_v2_reg);
 

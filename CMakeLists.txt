@@ -230,6 +230,14 @@ add_library(${PROJECT_NAME} SHARED)
 add_subdirectory(src)
 target_link_libraries(${PROJECT_NAME} PRIVATE reaper-sdk)
 
+# CoreMIDI only for the hardware-change notification the hotplug watcher needs
+# (src/shared/csurf_midi_watcher.cpp); the MIDI ports themselves stay REAPER's.
+if (APPLE)
+    find_library(CORE_MIDI_LIBRARY CoreMIDI REQUIRED)
+    find_library(CORE_FOUNDATION_LIBRARY CoreFoundation REQUIRED)
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${CORE_MIDI_LIBRARY} ${CORE_FOUNDATION_LIBRARY})
+endif ()
+
 configure_file(
         "${PROJECT_SOURCE_DIR}/config.h.in"
         "${PROJECT_BINARY_DIR}/config.h"

@@ -14,6 +14,9 @@
 #include "../ui/windows/csurf_ui_message.hpp"
 #include "../shared/csurf_reasonus_settings.hpp"
 #include "../shared/csurf_project_state.hpp"
+#include "../shared/csurf_midi_hotplug.hpp"
+#include "../shared/csurf_midi_out_proxy.hpp"
+#include "../shared/csurf_midi_watcher.hpp"
 #include "csurf_fp_8_session_manager.cpp"
 #include "csurf_fp_8_mix_manager.cpp"
 #include "csurf_fp_8_automation_manager.cpp"
@@ -29,12 +32,17 @@ ProjectState *ProjectState::instancePtr = nullptr;
 
 const int MOMENTARY_TIMEOUT = 500;
 
-class CSurf_FaderPort : public IReaperControlSurface {
+class CSurf_FaderPort : public IReaperControlSurface, ReaSonusMidiHotplug::Host {
     char project_name_buffer[1024];
     std::string project_name;
     int m_midi_in_dev, m_midi_out_dev;
+    // The managers below are handed this proxy once and keep it for good; the
+    // real device behind it is swapped as the FaderPort comes and goes.
+    CSurf_MidiOutProxy *m_midiout_proxy;
     midi_Output *m_midiout;
     midi_Input *m_midiin;
+    ReaSonusMidiHotplug *hotplug;
+    uint32_t hardware_generation;
 
     CSurf_Context *context;
     CSurf_FP_8_SessionManager *sessionManager;
@@ -268,6 +276,15 @@ class CSurf_FaderPort : public IReaperControlSurface {
         }
     }
 
+    // Puts the FaderPort into the mode the surface drives it in.
+    void SendDeviceInit() const {
+        if (!m_midiout_proxy->HasOutput()) {
+            return;
+        }
+        m_midiout_proxy->Send(0xb0, 0x00, 0x06, -1);
+        m_midiout_proxy->Send(0xb0, 0x20, 0x27, -1);
+    }
+
     void UpdateSettings() const {
         i18n->SetLanguage(DAW::GetExtState(EXT_STATE_KEY_UI_LANGUAGE, "en-US"));
         settings->UpdateSettings();
@@ -291,10 +308,16 @@ public:
         m_midi_out_dev = settings->GetMidiOutput();
 
         surface_update_lastrun = 0;
+        surface_update_keepalive = 0;
+        surface_update_settings_check = 0;
 
         // create midi hardware access
+        m_midiout_proxy = new CSurf_MidiOutProxy();
+        m_midiout = m_midiout_proxy;
         m_midiin = m_midi_in_dev >= 0 ? CreateMIDIInput(m_midi_in_dev) : nullptr;
-        m_midiout = m_midi_out_dev >= 0 ? CreateMIDIOutput(m_midi_out_dev, false, nullptr) : nullptr;
+        if (m_midi_out_dev >= 0) {
+            m_midiout_proxy->SetOutput(CreateMIDIOutput(m_midi_out_dev, false, nullptr));
+        }
 
         context = new CSurf_Context(settings->GetSurface());
         UpdateSettings();
@@ -319,7 +342,7 @@ public:
             if (m_midi_in_dev >= 0 && m_midiin == nullptr) {
                 *errStats |= 1;
             }
-            if (m_midi_out_dev >= 0 && m_midiout == nullptr) {
+            if (m_midi_out_dev >= 0 && !m_midiout_proxy->HasOutput()) {
                 *errStats |= 2;
             }
         }
@@ -328,10 +351,18 @@ public:
             m_midiin->start();
         }
 
-        if (m_midiout != nullptr) {
-            m_midiout->Send(0xb0, 0x00, 0x06, -1);
-            m_midiout->Send(0xb0, 0x20, 0x27, -1);
-        }
+        SendDeviceInit();
+
+        // A FaderPort switched on after REAPER started is not in REAPER's device
+        // list yet, so the watchdog makes REAPER look again and then reopens the
+        // ports. Without CoreMIDI notifications there is nothing to react to, so
+        // it rescans on a slow cadence instead, and only while the surface is dark.
+        ReaSonusMidiWatcher::Start();
+        hardware_generation = ReaSonusMidiWatcher::Generation();
+        hotplug = new ReaSonusMidiHotplug(
+            *this,
+            ReaSonusMidiHotplug::Timing{1000, 1500, ReaSonusMidiWatcher::Available() ? 0u : 3000u}
+        );
     }
 
     ~CSurf_FaderPort() override {
@@ -356,6 +387,8 @@ public:
             tracks.at(static_cast<int>(tracks.size()) - 1)->SetDisplayLine(0, ALIGN_LEFT, "onus", INVERT);
         }
 
+        delete hotplug;
+        // Destroys the proxy, which destroys the device behind it.
         DELETE_ASYNC(m_midiout);
         DELETE_ASYNC(m_midiin);
     }
@@ -376,9 +409,10 @@ public:
     }
 
     void CloseNoReset() override {
-        DELETE_ASYNC(m_midiout);
+        // Only the device goes; the proxy outlives it, because every manager
+        // still holds a pointer to it.
+        m_midiout_proxy->SetOutput(nullptr);
         DELETE_ASYNC(m_midiin);
-        m_midiout = nullptr;
         m_midiin = nullptr;
     }
 
@@ -403,6 +437,13 @@ public:
     void Run() override {
         DWORD const now = GetTickCount();
 
+        const uint32_t generation = ReaSonusMidiWatcher::Generation();
+        if (generation != hardware_generation) {
+            hardware_generation = generation;
+            hotplug->HardwareChanged(now);
+        }
+        hotplug->Run(now);
+
         if (m_midiin != nullptr) {
             m_midiin->SwapBufsPrecise(GetTickCount(), 0.0);
             int l = 0;
@@ -421,7 +462,7 @@ public:
             CheckProjectChange();
         }
 
-        if (m_midiout != nullptr) {
+        if (m_midiout_proxy->HasOutput()) {
             if ((now - surface_update_lastrun) >= 10) {
                 const bool force_update = (now - surface_update_lastrun) >= 2000;
 
@@ -469,6 +510,73 @@ public:
             }
             reasonusApi->HandleApi(FP_8);
         }
+    }
+
+    /**
+     * ReaSonusMidiHotplug::Host. Keeps the surface's ports in step with the
+     * hardware. A device index of -1 means "not configured", which counts as
+     * satisfied so the watchdog does not chase a port nobody asked for.
+     */
+    bool DevicesPresent() override {
+        char name[512];
+
+        if (m_midi_in_dev >= 0) {
+            name[0] = 0;
+            if (!GetMIDIInputName(m_midi_in_dev, name, sizeof(name))) {
+                return false;
+            }
+        }
+
+        if (m_midi_out_dev >= 0) {
+            name[0] = 0;
+            if (!GetMIDIOutputName(m_midi_out_dev, name, sizeof(name))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    bool Connected() override {
+        return (m_midi_in_dev < 0 || m_midiin != nullptr)
+               && (m_midi_out_dev < 0 || m_midiout_proxy->HasOutput());
+    }
+
+    void Disconnect() override {
+        if (m_midiin != nullptr) {
+            m_midiin->stop();
+            DELETE_ASYNC(m_midiin);
+            m_midiin = nullptr;
+        }
+        m_midiout_proxy->SetOutput(nullptr);
+    }
+
+    bool Connect() override {
+        if (m_midi_in_dev >= 0 && m_midiin == nullptr) {
+            m_midiin = CreateMIDIInput(m_midi_in_dev);
+            if (m_midiin != nullptr) {
+                m_midiin->start();
+            }
+        }
+
+        if (m_midi_out_dev >= 0 && !m_midiout_proxy->HasOutput()) {
+            m_midiout_proxy->SetOutput(CreateMIDIOutput(m_midi_out_dev, false, nullptr));
+            if (m_midiout_proxy->HasOutput()) {
+                // A FaderPort forgets everything when it loses power, and the
+                // controls only resend values that changed, so put the device
+                // back into the state the managers believe it is in, displays
+                // included. Anything that moved meanwhile is corrected by the
+                // next Run(), which forces a full update after a 2 s gap.
+                SendDeviceInit();
+                m_midiout_proxy->ReplayState();
+            }
+        }
+
+        return Connected();
+    }
+
+    void RequestRescan() override {
+        midi_reinit();
     }
 
     void OnTrackSelection(MediaTrack *media_track) override {
