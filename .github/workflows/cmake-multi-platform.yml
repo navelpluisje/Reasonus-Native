@@ -26,8 +26,8 @@ jobs:
             win_build_type: Release
           - os: ubuntu-latest
             arch: x86_64
-    #          - os: ubuntu-latest
-    #            arch: aarch64
+          - os: ubuntu-latest
+            arch: aarch64
 
     steps:
       - uses: actions/checkout@v2
@@ -96,7 +96,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=${{ matrix.win_build_type }} ^
             -S ${{ github.workspace }} ^
             -DVCPKG_TARGET_TRIPLET=${{matrix.arch}}-windows-static ^
-            -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake 
+            # -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake 
           
           cmake --build ${{ github.workspace }} --config ${{ matrix.win_build_type }}
 
