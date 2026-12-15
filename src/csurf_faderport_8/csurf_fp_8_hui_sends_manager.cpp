@@ -233,7 +233,7 @@ public:
                     INVERT,
                     force_update
                 );
-            } else if (send_index > -1) {
+            } else if (DAW::TrackHasSendOrHardware(media_track, send_index, is_hardware_out)) {
                 faderport_channel->SetDisplayLine(
                     DISPLAY_LINE_2,
                     ALIGN_LEFT,

@@ -51,13 +51,13 @@ protected:
 
         const int hardware_count = GetTrackNumSends(media_track, SEND_MODE_HARDWARE);
 
-        if (slot_index < hardware_count) {
+        if ((slot_index + index) < hardware_count) {
             *is_hardware_out = true;
-            return slot_index;
+            return slot_index + index;
         }
 
         *is_hardware_out = false;
-        return slot_index - hardware_count;
+        return (index + slot_index) - hardware_count;
     }
 
     std::string GetLine3Content(
@@ -197,7 +197,7 @@ public:
                     INVERT,
                     force_update
                 );
-            } else if (send_index > -1) {
+            } else if (DAW::TrackHasSendOrHardware(sends_track, send_index, is_hardware_out)) {
                 faderport_channel->SetDisplayLine(
                     DISPLAY_LINE_2,
                     ALIGN_LEFT,

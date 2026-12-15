@@ -696,6 +696,25 @@ std::string DAW::GetTrackSendName(MediaTrack *media_track, const int send, const
     return "No Dest";
 }
 
+bool DAW::TrackHasSendOrHardware(MediaTrack *media_track, const int send, const bool is_hardware_out) {
+    char buffer[256]; // NOLINT(*-avoid-c-arrays)
+    int hardware_count = 0;
+
+    if (send < 0) {
+        return false;
+    }
+
+    if (!is_hardware_out) {
+        hardware_count = GetTrackNumSends(media_track, SEND_MODE_HARDWARE);
+    }
+
+    if (::GetTrackSendName(media_track, send + hardware_count, buffer, sizeof buffer)) {
+        return true;
+    }
+
+    return false;
+}
+
 int DAW::GetTrackSendCount(MediaTrack *media_track, const bool slots) {
     const int sends_count = GetTrackNumSends(media_track, SEND_MODE_SEND);
     const int hardware_count = GetTrackNumSends(media_track, SEND_MODE_HARDWARE);

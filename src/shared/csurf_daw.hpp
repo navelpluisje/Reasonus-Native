@@ -657,6 +657,15 @@ public:
     static std::string GetTrackSendName(MediaTrack *media_track, int send, bool is_hardware_out);
 
     /**
+     * Check if the track has a send or hardware out at the given index
+     * @param media_track The track we want to check if it has the send
+     * @param send The send index to check for
+     * @param is_hardware_out Wether it is a hardware out
+     * @return True when track has send or hardware out at the given index
+     */
+    static bool TrackHasSendOrHardware(MediaTrack *media_track, int send, bool is_hardware_out);
+
+    /**
      * Get the number of sends for the given track. When `slots` is set to true,
      * it will count the number of slots used,
      * @param media_track The track to get the number of plugins fpr
