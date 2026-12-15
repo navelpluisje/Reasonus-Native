@@ -11,6 +11,7 @@ mkdir -p tmp/os_mac_64/UserPlugins
 mkdir -p tmp/os_win_x64/UserPlugins
 mkdir -p tmp/os_win_32/UserPlugins
 mkdir -p tmp/os_linux_x86_64/UserPlugins
+mkdir -p tmp/os_linux_aarch64/UserPlugins
 mkdir -p tmp/UserPlugins/ReaSonus
 
 source ./scripts/changelog.sh
@@ -25,6 +26,7 @@ cp ./artifacts/reasonus-native-macos-latest-arm64\;x86_64/reaper_ReasonusNative-
 cp ./artifacts/reasonus-native-windows-2022-x64/reaper_ReasonusNative-x64.dll ./tmp/os_win_x64/UserPlugins
 cp ./artifacts/reasonus-native-windows-2022-x86/reaper_ReasonusNative-x86.dll ./tmp/os_win_32/UserPlugins
 cp ./artifacts/reasonus-native-ubuntu-latest-x86_64/reaper_ReasonusNative-x86_64.so ./tmp/os_linux_x86_64/UserPlugins
+cp ./artifacts/reasonus-native-ubuntu-latest-aarch64/reaper_ReasonusNative-aarch64.so ./tmp/os_linux_aarch64/UserPlugins
 
 # Read the file and set the latest version number
 file="./tmp/reaper-package-info.txt"
