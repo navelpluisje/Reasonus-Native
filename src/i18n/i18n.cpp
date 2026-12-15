@@ -3,15 +3,16 @@
 #include <mini/ini.h>
 #include "../i18n/i18n.hpp"
 #include "../shared/csurf_utils.hpp"
+#include "../shared/csurf_daw.hpp"
+#include "../shared/csurf.h"
 
 I18n::I18n() {
     checkLocalesFiles();
+    SetLanguage(DAW::GetExtState(EXT_STATE_KEY_UI_LANGUAGE, "en-US"));
 }
 
-void I18n::SetLanguage(std::string lang)
-{
-    if (this->language.compare(lang) == 0)
-    {
+void I18n::SetLanguage(std::string lang) {
+    if (this->language.compare(lang) == 0) {
         return;
     }
 
@@ -19,24 +20,20 @@ void I18n::SetLanguage(std::string lang)
     std::string locales_path = GetReaSonusLocalesPath(lang);
 
     mINI::INIFile file(GetReaSonusLocalesPath(lang));
-    if (!file.read(translations))
-    {
+    if (!file.read(translations)) {
         mINI::INIFile file(GetReaSonusLocalesPath("en-US"));
         file.read(translations);
     }
 }
 
-std::string I18n::t(std::string group, std::string key)
-{
-    if (!this->translations.has(group) || !this->translations[group].has(key))
-    {
+std::string I18n::t(std::string group, std::string key) {
+    if (!this->translations.has(group) || !this->translations[group].has(key)) {
         return key;
     }
     return this->translations[group][key];
 }
 
-std::string I18n::t(std::string group, std::string key, std::string arg1)
-{
+std::string I18n::t(std::string group, std::string key, std::string arg1) {
     char buffer[512];
     std::string translation = t(group, key);
     std::snprintf(buffer, 512, translation.c_str(), arg1.c_str());
@@ -45,8 +42,7 @@ std::string I18n::t(std::string group, std::string key, std::string arg1)
     return result;
 }
 
-std::string I18n::t(std::string group, std::string key, std::string arg1, std::string arg2)
-{
+std::string I18n::t(std::string group, std::string key, std::string arg1, std::string arg2) {
     char buffer[512];
     std::string translation = t(group, key);
     std::snprintf(buffer, 512, translation.c_str(), arg1.c_str(), arg2.c_str());
@@ -55,8 +51,7 @@ std::string I18n::t(std::string group, std::string key, std::string arg1, std::s
     return result;
 }
 
-std::string I18n::t(std::string group, std::string key, std::string arg1, std::string arg2, std::string arg3)
-{
+std::string I18n::t(std::string group, std::string key, std::string arg1, std::string arg2, std::string arg3) {
     char buffer[512];
     std::string translation = t(group, key);
     std::snprintf(buffer, 512, translation.c_str(), arg1.c_str(), arg2.c_str(), arg3.c_str());
@@ -65,27 +60,24 @@ std::string I18n::t(std::string group, std::string key, std::string arg1, std::s
     return result;
 }
 
-void I18n::checkLocalesFiles()
-{
+void I18n::checkLocalesFiles() {
     mINI::INIStructure root_translations;
     mINI::INIStructure translations;
 
     // copy enUS to ReaSonus/Locales
     std::string locales_root = GetReaSonusLocalesRootFile();
     std::string locales_path = GetReaSonusLocalesPath("en-US");
-    try
-    {
+    try {
         const std::filesystem::path dirPath = GetReaSonusLocalesFolderPath();
 
-        if (!std::filesystem::exists(dirPath))
-        {
+        if (!std::filesystem::exists(dirPath)) {
             std::filesystem::create_directory(dirPath);
         }
 
-        std::filesystem::copy(locales_root, locales_path, std::filesystem::copy_options::overwrite_existing | std::filesystem::copy_options::recursive);
-    }
-    catch (std::filesystem::filesystem_error &e)
-    {
+        std::filesystem::copy(locales_root, locales_path,
+                              std::filesystem::copy_options::overwrite_existing |
+                              std::filesystem::copy_options::recursive);
+    } catch (std::filesystem::filesystem_error &e) {
         ShowConsoleMsg(e.what());
         return;
     }
@@ -93,18 +85,15 @@ void I18n::checkLocalesFiles()
     std::vector<std::string> languages;
     GetLanguages(languages);
 
-    for (auto language : languages)
-    {
+    for (auto language: languages) {
         mINI::INIFile file(GetReaSonusLocalesPath(language));
         file.read(translations);
         mINI::INIFile root(GetReaSonusLocalesPath("en-US"));
         root.read(root_translations);
 
-        for (auto const &sections : translations)
-        {
+        for (auto const &sections: translations) {
             std::string section = sections.first;
-            for (auto const &pair : sections.second)
-            {
+            for (auto const &pair: sections.second) {
                 auto const &key = pair.first;
                 root_translations[section][key] = translations[section][key];
             }
