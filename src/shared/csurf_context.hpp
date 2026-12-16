@@ -31,6 +31,9 @@ class CSurf_Context {
     // Make the fader control the master track for the FaderPort V2
     bool master_fader_mode;
 
+    // Make the fader control the pan of the selected track for the FaderPort V2
+    bool pan_fader_mode;
+
     // Set the track id that has the add send mode. -1 is unselected
     int add_send_receive_mode = -1;
     int current_selected_send_receive = 0;
@@ -54,6 +57,9 @@ class CSurf_Context {
     // Single Point Automation
     bool single_point_automation;
 
+    // Transport seek speed
+    int transport_seek_speed;
+
     ChannelMode channelMode;
     ChannelMode previousChannelMode = TrackMode;
     ChannelMode previousPluginChannelMode = TrackMode;
@@ -66,6 +72,7 @@ public:
 
     ~CSurf_Context() = default;
 
+    static int MOMENTARY_TIMEOUT;
     /**************************************************************************
      * Modifiers
      **************************************************************************/
@@ -135,6 +142,13 @@ public:
     void SetMasterFaderMode(bool value);
 
     [[nodiscard]] bool GetMasterFaderMode() const;
+
+    /**************************************************************************
+     * Pan Fader mode
+     **************************************************************************/
+    void SetPanFaderMode(bool value);
+
+    bool GetPanFaderMode() const;
 
     /**************************************************************************
      * Number of device channels
@@ -263,6 +277,21 @@ public:
     [[nodiscard]] std::array<int, 4> GetDisplayAlignValues() const;
 
     [[nodiscard]] std::array<int, 4> GetDisplayInvertValues() const;
+
+    /**************************************************************************
+    * Transport Seek Speed
+    **************************************************************************/
+    int GetTransportSeekSpeed() const;
+
+    void StartTransportSeek();
+
+    void StopTransportSeek();
+
+    void SetTransportSeekSpeed(int speed);
+
+    void IncrementTransportSeekSpeed();
+
+    void DecrementTransportSeekSpeed();
 };
 
 #endif

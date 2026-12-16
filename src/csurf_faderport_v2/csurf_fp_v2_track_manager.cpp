@@ -1,7 +1,100 @@
 #include "csurf_fp_v2_track_manager.hpp"
+
+#include "csurf_fp_v2_pan_fader_manager.cpp"
+#include "csurf_fp_v2_param_fader_manager.cpp"
+#include "csurf_fp_v2_track_fader_manager.cpp"
+#include "../shared/csurf.h"
 #include "../shared/csurf_daw.hpp"
 
-constexpr int MOMENTARY_TIMEOUT = 500;
+bool CSurf_FP_V2_TrackManager::HasSinglePointAutomation(
+    MediaTrack *media_track,
+    const int value,
+    const bool last_touched_param
+) const {
+    return (last_touched_param || GetTrackAutomationMode(media_track) == AUTOMATION_TRIM)
+           && settings->UseAutomationSinglePoint()
+           && (last_touched_param || context->IsSinglePointAutomationEnabled())
+           && (value != 0 || single_point_automation != nullptr);
+}
+
+void CSurf_FP_V2_TrackManager::HandleSinglePointAutomation(
+    MediaTrack *media_track,
+    const int value,
+    const std::string &chunk_name,
+    const double point_value,
+    const SinglePointAutomationType spa_type,
+    const int item_index,
+    const int sub_item_index
+) {
+    if (single_point_automation == nullptr && value > 0) {
+        switch (spa_type) {
+            case SPA_Plugin: {
+                single_point_automation = new SinglePointAutomationItem(
+                    media_track,
+                    chunk_name,
+                    point_value,
+                    spa_type,
+                    item_index,
+                    sub_item_index,
+                    FP_V2
+                );
+                break;
+            }
+
+            default:
+                single_point_automation = new SinglePointAutomationItem(
+                    media_track,
+                    chunk_name,
+                    point_value,
+                    spa_type,
+                    FP_V2
+                );
+        }
+    }
+
+    if (single_point_automation != nullptr && value > 0) {
+        single_point_automation->InsertStartPoint(point_value);
+        return;
+    }
+
+    if (single_point_automation != nullptr) {
+        single_point_automation->InsertEndPoint(point_value, chunk_name);
+    }
+
+    single_point_automation = nullptr;
+}
+
+void CSurf_FP_V2_TrackManager::CheckFaderMode() {
+    FaderModeV2 new_fader_mode = TrackFaderMode;
+
+    if (context->GetLastTouchedFxMode()) {
+        new_fader_mode = LastTouchedParamFaderMode;
+    }
+
+    if (context->GetPanFaderMode()) {
+        new_fader_mode = PanFaderMode;
+    }
+
+    if (fader_mode == new_fader_mode) {
+        return;
+    }
+
+    fader_mode = new_fader_mode;
+
+    switch (fader_mode) {
+        case TrackFaderMode:
+            fader_manager = new CSurf_FP_V2_TrackFaderManager(navigator, context, track, m_midiout);
+            break;
+
+        case LastTouchedParamFaderMode:
+            fader_manager = new CSurf_FP_V2_ParamFaderManager(navigator, context, track, m_midiout);
+            break;
+
+        case PanFaderMode:
+            fader_manager = new CSurf_FP_V2_PanFaderManager(navigator, context, track, m_midiout);
+            break;
+    }
+}
 
 void CSurf_FP_V2_TrackManager::GetFaderValue(MediaTrack *media_track, int *faderValue) const {
     double volume = 0.0;
@@ -23,14 +116,27 @@ void CSurf_FP_V2_TrackManager::GetFaderValue(MediaTrack *media_track, int *fader
 CSurf_FP_V2_TrackManager::CSurf_FP_V2_TrackManager(
     CSurf_Context *context,
     CSurf_FP_V2_Navigator *navigator,
-    midi_Output *m_midiout) : navigator(navigator), context(context), m_midiout(m_midiout), color() {
+    midi_Output *m_midiout
+) : navigator(navigator), context(context), m_midiout(m_midiout), color() {
+    previous_automation_mode = 0;
+    fader_mode = TrackFaderMode;
     track = new CSurf_FP_V2_Track(context, m_midiout);
+    fader_manager = new CSurf_FP_V2_TrackFaderManager(navigator, context, track, m_midiout);
 }
 
 void CSurf_FP_V2_TrackManager::UpdateTrack() {
     MediaTrack *media_track = navigator->GetControllerTrack();
+    CheckFaderMode();
 
-    int fader_value = 0;
+    if (context->GetMasterFaderMode()) {
+        DAW::SetExtState(EXT_STATE_FP_V2_WIDGET_MODE, FP_V2_WIDGET_MASTER_MODE, false);
+    } else if (context->GetLastTouchedFxMode()) {
+        DAW::SetExtState(EXT_STATE_FP_V2_WIDGET_MODE, FP_V2_WIDGET_PARAM_MODE, false);
+    } else {
+        DAW::SetExtState(EXT_STATE_FP_V2_WIDGET_MODE, FP_V2_WIDGET_TRACK_MODE, false);
+    }
+
+    // int fader_value = 0;
 
     if (media_track == nullptr || CountTracks(nullptr) < 1) {
         ClearTrack();
@@ -40,7 +146,7 @@ void CSurf_FP_V2_TrackManager::UpdateTrack() {
 
     const bool isArmed = DAW::IsTrackArmed(media_track);
 
-    GetFaderValue(media_track, &fader_value);
+    // GetFaderValue(media_track, &fader_value);
 
     if (context->GetShiftLeft()) {
         track->SetMuteButtonValue(navigator->HasTracksWithMute() ? BTN_VALUE_ON : BTN_VALUE_OFF, force_update);
@@ -58,22 +164,7 @@ void CSurf_FP_V2_TrackManager::UpdateTrack() {
                              force_update);
     track->SetBypassButtonValue(DAW::GetTrackFxBypassed(media_track) ? BTN_VALUE_ON : BTN_VALUE_OFF);
 
-    if (context->GetLastTouchedFxMode()) {
-        double param_value = 0.0;
-        int track_number = -1;
-        int plugin_index = -1;
-        int param_index = -1;
-
-        GetLastTouchedFX(&track_number, &plugin_index, &param_index);
-        if (MediaTrack *_media_track = GetTrack(nullptr, track_number - 1)) {
-            param_value = TrackFX_GetParamNormalized(_media_track, plugin_index, param_index);
-            track->SetFaderValue(static_cast<int>(param_value * 16383.0), force_update);
-        }
-    } else {
-        if (!context->GetFaderDisabled() || !settings->GetCanDisableFader()) {
-            track->SetFaderValue(fader_value, force_update);
-        }
-    }
+    fader_manager->UpdateTracks(force_update);
 
     hasLastTouchedFxEnabled = context->GetLastTouchedFxMode();
     force_update = false;
@@ -104,7 +195,7 @@ void CSurf_FP_V2_TrackManager::HandleMuteClick(int index, const int value) {
     MediaTrack *media_track = navigator->GetControllerTrack();
 
     if (value == 0 && settings->GetMuteSoloMomentary()) {
-        if (now - mute_start > MOMENTARY_TIMEOUT) {
+        if (now - mute_start > CSurf_Context::MOMENTARY_TIMEOUT) {
             CSurf_SetSurfaceMute(
                 media_track,
                 CSurf_OnMuteChange(media_track, static_cast<int>(!DAW::IsTrackMuted(media_track))),
@@ -137,7 +228,7 @@ void CSurf_FP_V2_TrackManager::HandleSoloClick(int index, const int value) {
     MediaTrack *media_track = navigator->GetControllerTrack();
 
     if (value == 0 && settings->GetMuteSoloMomentary()) {
-        if (now - solo_start > MOMENTARY_TIMEOUT) {
+        if (now - solo_start > CSurf_Context::MOMENTARY_TIMEOUT) {
             CSurf_SetSurfaceSolo(
                 media_track,
                 CSurf_OnSoloChange(media_track, static_cast<int>(!DAW::IsTrackSoloed(media_track))),
@@ -195,46 +286,9 @@ void CSurf_FP_V2_TrackManager::HandleBypassClick(int index, const int value) con
 }
 
 void CSurf_FP_V2_TrackManager::HandleFaderTouch(const int value) const {
-    if (value > 0) {
-        return;
-    }
-    if (context->GetLastTouchedFxMode()) {
-        int track_number = -1;
-        int plugin_index = -1;
-        int param_index = -1;
-
-        // Tell REAPER we do not alter the automatiuon anymore
-        if (GetLastTouchedFX(&track_number, &plugin_index, &param_index)) {
-            if (MediaTrack *media_track = GetTrack(nullptr, track_number - 1)) {
-                TrackFX_EndParamEdit(media_track, plugin_index, param_index);
-            }
-        }
-    }
+    fader_manager->HandleFaderTouch(value);
 }
 
 void CSurf_FP_V2_TrackManager::HandleFaderMove(const int msb, const int lsb) const {
-    if (context->GetLastTouchedFxMode()) {
-        int track_number = -1;
-        int plugin_index = -1;
-        int param_index = -1;
-
-        if (GetLastTouchedFX(&track_number, &plugin_index, &param_index)) {
-            if (MediaTrack *media_track = GetTrack(nullptr, track_number - 1)) {
-                TrackFX_SetParamNormalized(media_track, plugin_index, param_index, int14ToNormalized(msb, lsb));
-            }
-        }
-        return;
-    }
-
-    MediaTrack *media_track = navigator->GetControllerTrack();
-
-    if (context->GetShiftLeft()) {
-        CSurf_SetSurfacePan(
-            media_track,
-            CSurf_OnPanChange(media_track, normalizedToPan(int14ToNormalized(msb, lsb)), false),
-            nullptr
-        );
-    } else {
-        CSurf_SetSurfaceVolume(media_track, CSurf_OnVolumeChange(media_track, int14ToVol(msb, lsb), false), nullptr);
-    }
+    fader_manager->HandleFaderMove(msb, lsb);
 }

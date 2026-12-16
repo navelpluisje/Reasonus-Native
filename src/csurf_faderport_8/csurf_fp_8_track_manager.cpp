@@ -6,8 +6,6 @@
 #include <WDL/db2val.h>
 #include "csurf_fp_8_channel_manager.hpp"
 
-extern const int MOMENTARY_TIMEOUT;
-
 class CSurf_FP_8_TrackManager : public CSurf_FP_8_ChannelManager {
     int mute_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     int solo_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -361,7 +359,7 @@ public:
         MediaTrack *media_track = navigator->GetTrackByIndex(index);
 
         if (value == 0 && settings->GetMuteSoloMomentary()) {
-            if (now - mute_start[index] > MOMENTARY_TIMEOUT) {
+            if (now - mute_start[index] > CSurf_Context::MOMENTARY_TIMEOUT) {
                 DAW::ToggleTrackMuted(media_track);
             }
             mute_start[index] = 0;
@@ -384,7 +382,7 @@ public:
         const int now = GetTickCount();
 
         if (value == 0 && settings->GetMuteSoloMomentary()) {
-            if (now - solo_start[index] > MOMENTARY_TIMEOUT) {
+            if (now - solo_start[index] > CSurf_Context::MOMENTARY_TIMEOUT) {
                 DAW::ToggleTrackSoloed(media_track);
             }
             solo_start[index] = 0;
@@ -402,7 +400,11 @@ public:
             return;
         }
 
-        if (GetTrackAutomationMode(media_track) == AUTOMATION_TOUCH) {
+        if (
+            GetTrackAutomationMode(media_track) == AUTOMATION_TOUCH
+            || GetTrackAutomationMode(media_track) == AUTOMATION_LATCH
+            || GetTrackAutomationMode(media_track) == AUTOMATION_PREVIEW
+        ) {
             touch_start[index] = value > 0 ? 1 : 0;
             if (touch_start[index] > 0) {
                 DAW::SetTrackVolume(media_track, DAW::GetTrackVolume(media_track));

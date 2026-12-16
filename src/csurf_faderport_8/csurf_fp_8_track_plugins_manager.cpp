@@ -26,7 +26,7 @@ protected:
     }
 
     [[nodiscard]] int GetPluginIndex(MediaTrack *media_track, const int index) const {
-        const bool respect_slots = settings->SendsShouldRespectSlots();
+        const bool respect_slots = settings->PluginsShouldRespectSlots();
         const bool control_input_plugins = settings->HasPluginInputControl() && context->GetArm();
 
         const int nb_track_items = control_input_plugins
@@ -36,7 +36,7 @@ protected:
         const int slot_index = context->GetChannelManagerItemIndex(TrackPluginMode, nb_track_items - 1);
         const int plugin_index = respect_slots
                                      ? DAW::GetTrackFxIndexBySlotIndex(media_track, slot_index + index)
-                                     : slot_index;
+                                     : slot_index + index;
 
         return plugin_index + (control_input_plugins ? 0x1000000 : 0);
     }
@@ -211,15 +211,15 @@ public:
         const int plugin_index = GetPluginIndex(media_track, index);
 
         if (DAW::GetTrackFxPanelOpen(media_track, plugin_index)) {
-            TrackFX_Show(media_track, plugin_index, 0);
-            TrackFX_Show(media_track, plugin_index, 2);
+            TrackFX_Show(media_track, plugin_index, SHOW_FLAG_HIDE_CHAIN);
+            TrackFX_Show(media_track, plugin_index, SHOW_FLAG_HIDE_WINDOW);
             context->SetPluginEditTrack(nullptr);
             context->SetPluginEditPluginId(-1);
         } else {
             // First clean up all open fx windows and then open the plugin in a floating window
             Main_OnCommandStringEx("_REASONUS_CLOSE_ALL_FLOATING_FX_WINDOWS_COMMAND", 0, nullptr);
             // SWS/S&M: Close all floating FX and chain windows
-            TrackFX_Show(media_track, plugin_index, 3);
+            TrackFX_Show(media_track, plugin_index, SHOW_FLAG_SHOW_WINDOW);
             context->SetPluginEditTrack(media_track);
             context->SetPluginEditPluginId(plugin_index);
         }

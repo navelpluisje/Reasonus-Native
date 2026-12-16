@@ -43,6 +43,39 @@ enum SEND_SEND_MODES {
     SEND_POST_FX    = 3,
 };
 
+enum SHOW_FLAGS {
+    SHOW_FLAG_HIDE_CHAIN  = 0,
+    SHOW_FLAG_SHOW_CHAIN  = 1,
+    SHOW_FLAG_HIDE_WINDOW = 2,
+    SHOW_FLAG_SHOW_WINDOW = 3,
+};
+
+enum MESSAGE_BOX_TYPES {
+    MB_TYPE_OK                 = 0,
+    MB_TYPE_OK_CANCEL          = 1,
+    MB_TYPE_ABORT_RETRY_IGNORE = 2,
+    MB_TYPE_YES_NO_CANCEL      = 3,
+    MB_TYPE_YES_NO             = 4,
+    MB_TYPE_RETRY_CANCEL       = 5,
+};
+
+enum MESSAGE_BOX_RETURN {
+    MB_RETURN_OK     = 1,
+    MB_RETURN_CANCEL = 2,
+    MB_RETURN_ABORT  = 3,
+    MB_RETURN_RETRY  = 4,
+    MB_RETURN_IGNORE = 5,
+    MB_RETURN_YES    = 6,
+    MB_RETURN_NO     = 7,
+};
+
+enum PLAY_STATES {
+    PLAY_STATE_STOPPED   = 0,
+    PLAY_STATE_PLAYING   = 1,
+    PLAY_STATE_PAUSED    = 2,
+    PLAY_STATE_RECORDING = 4,
+};
+
 static std::map<Features, double> feature_versions = { // NOLINT(*-statically-constructed-objects, *-throwing-static-initialization)
     {FEATURE_PINNED_TRACKS, 7.46},
     {FEATURE_EXTENSION_DATA, 7.79},
@@ -273,6 +306,10 @@ public:
      */
     static void SetTrackVolume(MediaTrack *media_track, double value);
 
+    static double GetTrackPan1(MediaTrack *media_track);
+
+    static double GetTrackPan2(MediaTrack *media_track);
+
     /**************************************************************************************************************
      *  Track plugins related methods
      *************************************************************************************************************/
@@ -433,8 +470,14 @@ public:
      */
     static void SetTrackFXParamUntouched(MediaTrack *media_track, int fx_index);
 
-    static TrackEnvelope *GetTrackFXEnvelope(MediaTrack *media_track, int plugin_index, int plugin_param_index,
-                                             double position, double value);
+    static TrackEnvelope *GetTrackFXEnvelope(
+        MediaTrack *media_track,
+        int plugin_index,
+        int plugin_param_index,
+        double position,
+        double value,
+        const std::string &device
+    );
 
     /**************************************************************************************************************
      *  Track Receives related methods
@@ -612,6 +655,15 @@ public:
      * @return The name of the destination of the send
      */
     static std::string GetTrackSendName(MediaTrack *media_track, int send, bool is_hardware_out);
+
+    /**
+     * Check if the track has a send or hardware out at the given index
+     * @param media_track The track we want to check if it has the send
+     * @param send The send index to check for
+     * @param is_hardware_out Wether it is a hardware out
+     * @return True when track has send or hardware out at the given index
+     */
+    static bool TrackHasSendOrHardware(MediaTrack *media_track, int send, bool is_hardware_out);
 
     /**
      * Get the number of sends for the given track. When `slots` is set to true,
@@ -800,7 +852,7 @@ public:
         int send_index,
         double position,
         const std::string &chunk_name,
-        double value
+        double value, const std::string &device
     );
 
     // *************************************************************************************************************
@@ -814,13 +866,14 @@ public:
      * @param position The current position for the initial point
      * @param chunk_name The chunk name for the envelope. This is the name as it is used in the RPP file
      * @param value The base value to set if the envelope has to be created
+     * @param device
      * @return The envelope
      */
     static TrackEnvelope *GetTrackEnvelopeByChunkName(
         MediaTrack *media_track,
         double position,
         const std::string &chunk_name,
-        double value
+        double value, const std::string &device
     );
 
     /**
@@ -838,8 +891,9 @@ public:
      * @param env The envelope to initialize
      * @param position The position to set the initial value
      * @param value The initial point to set. The initial point is needed to make the chunk valid
+     * @param device
      */
-    static void InitializeEnvelope(TrackEnvelope *env, double position, double value);
+    static void InitializeEnvelope(TrackEnvelope *env, double position, double value, const std::string &device);
 
     /**
      * Disable the given envelope
@@ -876,8 +930,9 @@ public:
      * @param env The envelope to set the point
      * @param position The play position to set the value
      * @param value The value to set
+     * @param device
      */
-    static void InsertEnvelopePoint(TrackEnvelope *env, double position, double value);
+    static void InsertEnvelopePoint(TrackEnvelope *env, double position, double value, const std::string &device);
 
     //**************************************************************************************************************
     // *  Project related methods
@@ -993,6 +1048,8 @@ public:
      * @param default_value The value to return when the given key does not exist
      */
     static std::string GetExtState(const std::string &key, std::string default_value);
+
+    static int GetExtState(const std::string &key, int default_value);
 
     /**
      * Set the value to the Ext state with the given key
