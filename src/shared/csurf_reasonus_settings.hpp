@@ -137,6 +137,7 @@ class ReaSonusSettings {
         {"surface", "automation-colors", join(automation_colors, ",")},
         {"surface", "start-with-track-send-mode", "0"},
         {"surface", "start-with-track-plugin-mode", "0"},
+        {"surface", "vca-spill-mode-enabled", "0"},
 
         {"displays", "track", "8"},
         {"displays", "track-lines", "0,4,2,3"},
@@ -379,6 +380,8 @@ public:
     int GetTransportFwdRwdButtonHoldAction();
 
     int GetTransportFwdRwdDefaultTempo();
+
+    bool VcaSpillModeEnabled();
 
     /**
      * Settings for the FaderPort 2

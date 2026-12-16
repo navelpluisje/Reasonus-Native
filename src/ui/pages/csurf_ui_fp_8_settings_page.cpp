@@ -44,6 +44,7 @@ class CSurf_FP_8_SettingsPage : public CSurf_SettingsPage { // NOLINT(*-use-inte
     int setting_transport_fwd_rwd_button_tap_action;
     int setting_transport_fwd_rwd_button_hold_action;
     int setting_transport_fwd_rwd_default_tempo;
+    bool setting_vca_spill_mode;
 
     // Automation
     bool setting_use_automation_colors;
@@ -501,6 +502,31 @@ public:
                         i18n->t("settings", "mute-master-on-fwd-rwd.label"),
                         &setting_mute_master_on_fwd_rwd,
                         i18n->t("settings", "mute-master-on-fwd-rwd.tooltip")
+                    );
+
+                    ImGui::EndChild(m_ctx);
+                }
+
+                if (ImGui::BeginChild(
+                    m_ctx,
+                    "vca-spill-mode-settings",
+                    0.0,
+                    0.0,
+                    ImGui::ChildFlags_FrameStyle | ImGui::ChildFlags_AutoResizeY
+                )) {
+                    ReaSonusPageTitle(
+                        m_ctx,
+                        assets,
+                        i18n->t("settings", "vca-spill-mode.label"),
+                        true
+                    );
+
+                    RenderInfoCheckbox(
+                        m_ctx,
+                        assets,
+                        i18n->t("settings", "vca-spill-mode-enable.label"),
+                        &setting_vca_spill_mode,
+                        i18n->t("settings", "vca-spill-mode-enable.tooltip")
                     );
 
                     ImGui::EndChild(m_ctx);
@@ -1200,6 +1226,7 @@ public:
         settings->SetSetting("surface", "transport-fwd-rwd-button-tap", setting_transport_fwd_rwd_button_tap_action);
         settings->SetSetting("surface", "transport-fwd-rwd-button-hold", setting_transport_fwd_rwd_button_hold_action);
         settings->SetSetting("surface", "transport-fwd-rwd-default-tempo", setting_transport_fwd_rwd_default_tempo);
+        settings->SetSetting("surface", "vca-spill-mode-enabled", setting_vca_spill_mode);
 
         settings->SetSetting("surface", "use-automation-single-point", setting_use_single_point_mode);
         settings->SetSetting("surface", "overwrite-automation-point-shape", setting_overwrite_single_point_shape);
@@ -1284,6 +1311,7 @@ public:
         setting_transport_fwd_rwd_button_tap_action = settings->GetTransportFwdRwdButtonTapAction();
         setting_transport_fwd_rwd_button_hold_action = settings->GetTransportFwdRwdButtonHoldAction();
         setting_transport_fwd_rwd_default_tempo = settings->GetTransportFwdRwdDefaultTempo();
+        setting_vca_spill_mode = settings->VcaSpillModeEnabled();
 
         const auto iterator = std::find(
             latch_preview_action_indexes.begin(),

@@ -299,6 +299,10 @@ int ReaSonusSettings::GetTransportFwdRwdDefaultTempo() {
     return stoi(settings["surface"]["transport-fwd-rwd-default-tempo"]);
 }
 
+bool ReaSonusSettings::VcaSpillModeEnabled() {
+    return stoi(settings["surface"]["vca-spill-mode-enabled"]);
+}
+
 bool ReaSonusSettings::UseAutomationColors() {
     return settings["surface"]["use-automation-colors"] == "1";
 }
