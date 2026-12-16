@@ -7,6 +7,7 @@
 #include "../shared/csurf_project_state.hpp"
 #include "../shared/csurf_reasonus_settings.hpp"
 #include "../shared/csurf_single_point_automation_item.hpp"
+#include "../shared/csurf_utils.hpp"
 
 class CSurf_FP_V2_FaderManager {
 protected:
@@ -15,7 +16,7 @@ protected:
     midi_Output *m_midiout;
     CSurf_FP_V2_Track *track;
 
-    ReaSonusSettings *settings = ReaSonusSettings::GetInstance(FP_8);
+    ReaSonusSettings *settings = ReaSonusSettings::GetInstance(FP_V2);
     ProjectState *project_state = ProjectState::GetInstance();
     SinglePointAutomationItem *single_point_automation = nullptr;
     bool touch_start;
@@ -49,7 +50,8 @@ protected:
                         point_value,
                         spa_type,
                         item_index,
-                        sub_item_index
+                        sub_item_index,
+                        FP_V2
                     );
                     break;
                 }
@@ -59,7 +61,8 @@ protected:
                         media_track,
                         chunk_name,
                         point_value,
-                        spa_type
+                        spa_type,
+                        FP_V2
                     );
             }
         }
@@ -97,12 +100,10 @@ public:
     }
 
     virtual void HandleFaderTouch(const int value) {
-        (void) index;
         (void) value;
     }
 
     virtual void HandleFaderMove(const int msb, const int lsb) {
-        (void) index;
         (void) msb;
         (void) lsb;
     }

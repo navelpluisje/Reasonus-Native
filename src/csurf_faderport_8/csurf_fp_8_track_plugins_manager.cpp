@@ -26,7 +26,7 @@ protected:
     }
 
     [[nodiscard]] int GetPluginIndex(MediaTrack *media_track, const int index) const {
-        const bool respect_slots = settings->SendsShouldRespectSlots();
+        const bool respect_slots = settings->PluginsShouldRespectSlots();
         const bool control_input_plugins = settings->HasPluginInputControl() && context->GetArm();
 
         const int nb_track_items = control_input_plugins
@@ -36,7 +36,7 @@ protected:
         const int slot_index = context->GetChannelManagerItemIndex(TrackPluginMode, nb_track_items - 1);
         const int plugin_index = respect_slots
                                      ? DAW::GetTrackFxIndexBySlotIndex(media_track, slot_index + index)
-                                     : slot_index;
+                                     : slot_index + index;
 
         return plugin_index + (control_input_plugins ? 0x1000000 : 0);
     }

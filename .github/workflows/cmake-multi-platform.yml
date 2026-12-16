@@ -26,8 +26,8 @@ jobs:
             win_build_type: Release
           - os: ubuntu-latest
             arch: x86_64
-    #          - os: ubuntu-latest
-    #            arch: aarch64
+          - os: ubuntu-latest
+            arch: aarch64
 
     steps:
       - uses: actions/checkout@v2
@@ -39,6 +39,7 @@ jobs:
         run: |
           if [[ "${{ matrix.os }}" == "ubuntu-latest" ]]; then
             ARCH=${{ matrix.arch }}
+            echo "ARCH=$ARCH" >> "$GITHUB_ENV"
             sudo sed -i '/arch=/! s/^deb/deb [arch=amd64,i386]/' /etc/apt/sources.list
 
             install-deps() {
@@ -47,7 +48,9 @@ jobs:
               local native=("$@" php-cli qemu-user-binfmt )
               local target=()
 
-              sudo dpkg --add-architecture $arch
+              if ((${#target[@]} > 0)); then
+                sudo dpkg --add-architecture "$arch"
+              fi
               sudo apt-get update -qq
               sudo apt-get install -qq aptitude > /dev/null
               sudo aptitude install -yR ${native[@]} ${target[@]/%/:$arch} > /dev/null
@@ -61,18 +64,24 @@ jobs:
               ;;
             i686)
               install-deps i386 g++-multilib
-              export TOOLCHAIN=$(pwd)/cmake/linux-cross.cmake \
-                     TOOLCHAIN_PREFIX=i386-linux-gnu
+              TOOLCHAIN="$GITHUB_WORKSPACE/cmake/linux-cross.cmake"
+              TOOLCHAIN_PREFIX=i386-linux-gnu
+              echo "TOOLCHAIN=$TOOLCHAIN" >> "$GITHUB_ENV"
+              echo "TOOLCHAIN_PREFIX=$TOOLCHAIN_PREFIX" >> "$GITHUB_ENV"
               ;;
             armv7l)
               install-deps armhf g++-arm-linux-gnueabihf
-              export TOOLCHAIN=$(pwd)/cmake/linux-cross.cmake \
-                     TOOLCHAIN_PREFIX=arm-linux-gnueabihf
+              TOOLCHAIN="$GITHUB_WORKSPACE/cmake/linux-cross.cmake"
+              TOOLCHAIN_PREFIX=arm-linux-gnueabihf
+              echo "TOOLCHAIN=$TOOLCHAIN" >> "$GITHUB_ENV"
+              echo "TOOLCHAIN_PREFIX=$TOOLCHAIN_PREFIX" >> "$GITHUB_ENV"
               ;;
             aarch64)
               install-deps arm64 g++-aarch64-linux-gnu
-              export TOOLCHAIN=$(pwd)/cmake/linux-cross.cmake \
-                     TOOLCHAIN_PREFIX=aarch64-linux-gnu
+              TOOLCHAIN="$GITHUB_WORKSPACE/cmake/linux-cross.cmake"
+              TOOLCHAIN_PREFIX=aarch64-linux-gnu
+              echo "TOOLCHAIN=$TOOLCHAIN" >> "$GITHUB_ENV"
+              echo "TOOLCHAIN_PREFIX=$TOOLCHAIN_PREFIX" >> "$GITHUB_ENV"
               ;;
             esac
           elif [[ "${{ matrix.os }}" == "windows-2022" ]]; then
@@ -96,20 +105,31 @@ jobs:
             -DCMAKE_BUILD_TYPE=${{ matrix.win_build_type }} ^
             -S ${{ github.workspace }} ^
             -DVCPKG_TARGET_TRIPLET=${{matrix.arch}}-windows-static ^
-            -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake 
+            # -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake 
           
           cmake --build ${{ github.workspace }} --config ${{ matrix.win_build_type }}
 
       - name: Unix-like build
         if: runner.os != 'Windows'
+        shell: bash
         run: |
-          cmake -B ${{ github.workspace }} \
-            -DCMAKE_BUILD_TYPE=Release \
-            -S ${{ github.workspace }} \
-            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}" \
-            -DVCPKG_TARGET_TRIPLET=arch-env -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE=$TOOLCHAIN \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET \
-            # -DCMAKE_TOOLCHAIN_FILE=$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake
+          cmake_args=(
+            -B "${{ github.workspace }}"
+            -DCMAKE_BUILD_TYPE=Release
+            -S "${{ github.workspace }}"
+            -DVCPKG_TARGET_TRIPLET=arch-env
+          )
+
+          if [[ "${{ matrix.os }}" == "macos-latest" ]]; then
+            cmake_args+=("-DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }}")
+            cmake_args+=("-DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET")
+          else
+            if [[ -n "${TOOLCHAIN:-}" ]]; then
+              cmake_args+=("-DCMAKE_TOOLCHAIN_FILE=$TOOLCHAIN")
+            fi
+          fi
+
+          cmake "${cmake_args[@]}"
           cmake --build ${{ github.workspace }} --config Release
 
       - name: CTest
