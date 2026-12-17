@@ -10,6 +10,12 @@ class CSurf_FP_8_TrackManager : public CSurf_FP_8_ChannelManager {
     int mute_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     int solo_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     int touch_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    DoubleClickState dbc_state[16] = {
+        DoubleClickState(), DoubleClickState(), DoubleClickState(), DoubleClickState(), DoubleClickState(),
+        DoubleClickState(), DoubleClickState(), DoubleClickState(), DoubleClickState(), DoubleClickState(),
+        DoubleClickState(), DoubleClickState(), DoubleClickState(), DoubleClickState(), DoubleClickState(),
+        DoubleClickState()
+    };
 
     bool has_last_touched_fx_enabled = false;
     bool has_touch_mode = false;
@@ -328,9 +334,19 @@ public:
     }
 
     void HandleSelectClick(const int index, const int value) override {
+        dbc_state[index].SetValue(value > 0);
+
         if (value == 0) {
             return;
         }
+
+        // We have double-clicked the select button.
+        // Check if we have vca spill mode enabled and if the current track is a VCA lead. If so, trigger it
+        if (dbc_state[index].IsActive()) {
+            ShowConsoleMsg("DoubleClick?\n");
+            return;
+        }
+
         MediaTrack *media_track = navigator->GetTrackByIndex(index);
 
         if (context->GetArm()) {

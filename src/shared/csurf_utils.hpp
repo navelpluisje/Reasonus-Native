@@ -3,6 +3,7 @@
 #ifndef CSURF_UTILS_H_
 #define CSURF_UTILS_H_
 
+#include <chrono>
 #include <string>
 // ReSharper disable once CppUnusedIncludeDirective
 #include <WDL/wdltypes.h> // might be unnecessary in future
@@ -120,12 +121,8 @@ private:
 };
 
 struct DoubleClickState {
-    bool active = false; // NOLINT(*-non-private-member-variables-in-classes)
-    int start = 0;       // NOLINT(*-non-private-member-variables-in-classes)
-    int clicks = 0;      // NOLINT(*-non-private-member-variables-in-classes)
-
     void SetValue(const bool value) {
-        const int time = GetTickCount();
+        const long long time = GetTickCount();
 
         // Check if the double click has been timed out and reset values
         if (time - start > DOUBLE_CLICK_SPEED && clicks > 0) {
@@ -163,6 +160,11 @@ struct DoubleClickState {
     [[nodiscard]] bool IsActive() const {
         return active;
     }
+
+private:
+    bool active = false;
+    long long start = 0;
+    int clicks = 0;
 };
 
 using PluginParam = std::tuple<int, std::string, int>;

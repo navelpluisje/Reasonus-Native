@@ -22,7 +22,6 @@ class CSurf_FP_8_GeneralControlManager {
 
     ShiftState armState;
     ShiftState shiftState;
-    DoubleClickState dbcState;
     bool hasSolo;
     bool hasMute;
     bool hasSelectedBypass;
