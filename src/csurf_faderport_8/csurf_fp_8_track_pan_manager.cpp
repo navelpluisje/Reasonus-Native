@@ -4,9 +4,9 @@
 #include "csurf_fp_8_channel_manager.hpp"
 
 class CSurf_FP_8_PanManager : public CSurf_FP_8_ChannelManager {
-    int mute_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    int solo_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    int touch_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    DWORD mute_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    DWORD solo_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    DWORD touch_start[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 protected:
     bool has_last_touched_fx_enabled = false;
@@ -169,7 +169,7 @@ public:
     }
 
     void HandleMuteClick(const int index, const int value) override {
-        const int now = GetTickCount();
+        const DWORD now = GetTickCount();
         MediaTrack *media_track = navigator->GetTrackByIndex(index);
 
         if (value == 0 && settings->GetMuteSoloMomentary()) {
@@ -184,7 +184,7 @@ public:
     }
 
     void HandleSoloClick(const int index, const int value) override {
-        const int now = GetTickCount();
+        const DWORD now = GetTickCount();
         MediaTrack *media_track = navigator->GetTrackByIndex(index);
 
         if (value == 0 && settings->GetMuteSoloMomentary()) {

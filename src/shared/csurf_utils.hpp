@@ -47,11 +47,11 @@ enum AutomationButtonIndex {
 
 struct ShiftState {
     bool active = false; // NOLINT(*-non-private-member-variables-in-classes)
-    int start = 0;       // NOLINT(*-non-private-member-variables-in-classes)
+    DWORD start = 0;     // NOLINT(*-non-private-member-variables-in-classes)
     bool invert = false; // NOLINT(*-non-private-member-variables-in-classes)
 
     void SetValue(const bool value) {
-        const int time = GetTickCount();
+        const DWORD time = GetTickCount();
         active = value;
 
         if (start == 0) {
@@ -121,11 +121,11 @@ private:
 
 struct DoubleClickState {
     bool active = false; // NOLINT(*-non-private-member-variables-in-classes)
-    int start = 0;       // NOLINT(*-non-private-member-variables-in-classes)
+    DWORD start = 0;     // NOLINT(*-non-private-member-variables-in-classes)
     int clicks = 0;      // NOLINT(*-non-private-member-variables-in-classes)
 
     void SetValue(const bool value) {
-        const int time = GetTickCount();
+        const DWORD time = GetTickCount();
 
         // Check if the double click has been timed out and reset values
         if (time - start > DOUBLE_CLICK_SPEED && clicks > 0) {

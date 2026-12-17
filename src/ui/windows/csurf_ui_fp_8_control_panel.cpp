@@ -159,7 +159,7 @@ void ReaSonus8ControlPanel::Frame() // NOLINT(*-function-cognitive-complexity)
     double height;
 
     if (!message.empty()) {
-        const int now = static_cast<int>(GetTickCount());
+        const DWORD now = GetTickCount();
         if (message_timer == 0) {
             message_timer = now;
         } else if (message_timer + 3000 < now) {
@@ -278,7 +278,7 @@ void ReaSonus8ControlPanel::Frame() // NOLINT(*-function-cognitive-complexity)
                 }
                 ImGui::EndChild(m_ctx);
             }
-            
+
             if (current_page != 4) {
                 ReaSonusButtonBar(
                     m_ctx,

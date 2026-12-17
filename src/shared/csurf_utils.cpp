@@ -322,7 +322,7 @@ void logDouble(const char *key, const double value) {
 std::string GenerateUniqueKey(std::string prefix) {
     const int seed = static_cast<int>(std::time(nullptr));
     srand(seed);
-    const int now = GetTickCount();
+    const DWORD now = GetTickCount();
 
     const std::string characters = "abcdefghijklmnopqrstuvwxyz0123456789";
     for (int i = 0; i < 24; i++) {

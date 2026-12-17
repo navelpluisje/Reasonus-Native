@@ -47,7 +47,7 @@ private:
 
     void SetPageContent();
 
-    CSurf_UI_PageContent *page_content = NULL;
+    CSurf_UI_PageContent *page_content = nullptr;
 
     ReaSonus8ControlPanel();
 
@@ -60,7 +60,7 @@ private:
     std::vector<std::string> menu_items;
 
     std::string message = "";
-    int message_timer = 0;
+    DWORD message_timer = 0;
 
     I18n *i18n = I18n::GetInstance();
 };

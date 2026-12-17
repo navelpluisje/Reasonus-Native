@@ -116,7 +116,7 @@ ReaSonusV2ControlPanel::ReaSonusV2ControlPanel() : m_ctx{} {
 void ReaSonusV2ControlPanel::Frame() // NOLINT(*-function-cognitive-complexity)
 {
     if (!message.empty()) {
-        const int now = static_cast<int>(GetTickCount());
+        const DWORD now = GetTickCount();
         if (message_timer == 0) {
             message_timer = now;
         } else if (message_timer + 3000 < now) {

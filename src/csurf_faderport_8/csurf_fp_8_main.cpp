@@ -401,7 +401,7 @@ public:
     }
 
     void Run() override {
-        DWORD const now = GetTickCount();
+        const DWORD now = GetTickCount();
 
         if (m_midiin != nullptr) {
             m_midiin->SwapBufsPrecise(GetTickCount(), 0.0);

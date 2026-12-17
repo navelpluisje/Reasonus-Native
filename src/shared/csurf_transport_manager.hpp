@@ -18,8 +18,8 @@ class CSurf_TransportManager {
     bool is_rewinding = false;
     bool is_fast_fwdRwd = false;
 
-    int rwd_started = 0;
-    int fwd_started = 0;
+    DWORD rwd_started = 0;
+    DWORD fwd_started = 0;
     PLAY_STATES previous_play_state = PLAY_STATE_STOPPED;
 
     CSurf_Button *play_button;

@@ -16,8 +16,8 @@ class CSurf_FP_V2_TrackManager {
     ReaSonusSettings *settings = ReaSonusSettings::GetInstance(FP_V2);
     FaderModeV2 fader_mode;
 
-    int mute_start = 0;
-    int solo_start = 0;
+    DWORD mute_start = 0;
+    DWORD solo_start = 0;
     bool hasLastTouchedFxEnabled = false;
 
     ButtonColor color;

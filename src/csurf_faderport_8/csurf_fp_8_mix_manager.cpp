@@ -238,7 +238,7 @@ public:
     }
 
     void HandleShiftButton(const int value) {
-        const int time = GetTickCount();
+        const DWORD time = GetTickCount();
         shiftState.active = value > 0;
 
         if (shiftState.start == 0) {

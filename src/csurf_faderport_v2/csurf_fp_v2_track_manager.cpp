@@ -191,7 +191,7 @@ void CSurf_FP_V2_TrackManager::HandleMuteClick(int index, const int value) {
         return;
     }
 
-    const int now = static_cast<int>(GetTickCount());
+    const DWORD now = GetTickCount();
     MediaTrack *media_track = navigator->GetControllerTrack();
 
     if (value == 0 && settings->GetMuteSoloMomentary()) {
@@ -224,7 +224,7 @@ void CSurf_FP_V2_TrackManager::HandleSoloClick(int index, const int value) {
         return;
     }
 
-    const int now = static_cast<int>(GetTickCount());
+    const DWORD now = GetTickCount();
     MediaTrack *media_track = navigator->GetControllerTrack();
 
     if (value == 0 && settings->GetMuteSoloMomentary()) {

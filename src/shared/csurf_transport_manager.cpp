@@ -257,7 +257,7 @@ void CSurf_TransportManager::HandleRewindButton(const int value) {
         StopRewindOrForward();
     }
 
-    const int now = static_cast<int>(GetTickCount());
+    const DWORD now = GetTickCount();
 
     if (value == 0) {
         const bool short_press = now - fwd_started < 200;
@@ -322,7 +322,7 @@ void CSurf_TransportManager::HandleForwardButton(const int value) {
         StopRewindOrForward();
     }
 
-    const int now = static_cast<int>(GetTickCount());
+    const DWORD now = GetTickCount();
 
     if (value == 0) {
         const bool short_press = now - fwd_started < 200;

@@ -248,7 +248,7 @@ void ReaSonusTranslationEditor::Frame() {
     using namespace std::placeholders; // for `_1, _2 etc`
 
     if (!save_message.empty()) {
-        int now = (int) GetTickCount();
+        const DWORD now = GetTickCount();
         if (save_message_timer == 0) {
             save_message_timer = now;
         } else if ((save_message_timer + 3000) < now) {
@@ -306,7 +306,7 @@ void ReaSonusTranslationEditor::Frame() {
                         "Please use ISO names",
                         std::bind(&ReaSonusTranslationEditor::HandleAddLanguage, this));
                     TranslationsList->Render();
-                    
+
                     // Explanation of the language code
                     // Language Code: https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes
                     // Country Code: https://en.wikipedia.org/wiki/List_of_ISO_3166_country_codes

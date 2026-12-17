@@ -65,7 +65,7 @@ private:
     bool save_clicked = false;
     bool close_clicked = false;
     std::string save_message = "";
-    int save_message_timer = 0;
+    DWORD save_message_timer = 0;
 };
 
 #endif
