@@ -12,7 +12,7 @@ class CSurf_Context {
     /**
      * @brief Number of channels
      */
-    int nbChannels;
+    int nb_channels;
     std::string device;
 
     // Shift keys
@@ -39,17 +39,17 @@ class CSurf_Context {
     int current_selected_send_receive = 0;
 
     // Pan encoder modes
-    PanEncoderMode panEncoderMode = PanEncoderTrackPanMode;
-    bool panPushModePan;
+    PanEncoderMode pan_encoder_mode = PanEncoderTrackPanMode;
+    bool pan_push_mode_pan;
 
     // Channel manager
-    std::map<ChannelMode, int> channelManagerItemIndex;
-    std::map<ChannelMode, int> channelManagerItemsCount;
+    std::map<ChannelMode, int> channel_manager_item_index;
+    std::map<ChannelMode, int> channel_manager_items_count;
 
     // Plugin Edit fields
-    MediaTrack *pluginEditTrack;
-    int pluginEditPluginId;
-    int pluginEditParamId;
+    MediaTrack *plugin_edit_track;
+    int plugin_edit_plugin_id;
+    int plugin_edit_param_id;
 
     // disable fader on v2
     bool fader_disabled;
@@ -60,10 +60,12 @@ class CSurf_Context {
     // Transport seek speed
     int transport_seek_speed;
 
-    ChannelMode channelMode;
-    ChannelMode previousChannelMode = TrackMode;
-    ChannelMode previousPluginChannelMode = TrackMode;
-    ChannelManagerType channelManagerType{};
+    ChannelMode channel_mode;
+    ChannelMode previous_channel_mode = TrackMode;
+    ChannelMode previous_plugin_channel_mode = TrackMode;
+    ChannelManagerType channel_manager_type{};
+
+    int vca_spill_mode_track_index;
 
     ReaSonusSettings *settings;
 

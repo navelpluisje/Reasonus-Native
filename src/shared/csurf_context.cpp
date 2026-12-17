@@ -12,7 +12,7 @@
 
 int CSurf_Context::MOMENTARY_TIMEOUT = 500;
 
-CSurf_Context::CSurf_Context(const int nbChannels) : nbChannels(nbChannels), transport_seek_speed(0) {
+CSurf_Context::CSurf_Context(const int nbChannels) : nb_channels(nbChannels), transport_seek_speed(0) {
     if (nbChannels == 1) {
         device = FP_V2;
     } else {
@@ -27,13 +27,13 @@ CSurf_Context::CSurf_Context(const int nbChannels) : nbChannels(nbChannels), tra
     arm = false;
     show_time_code = false;
     master_fader_mode = false;
-    panPushModePan = true;
+    pan_push_mode_pan = true;
     fader_disabled = false;
-    pluginEditPluginId = 0;
-    pluginEditParamId = 0;
-    pluginEditTrack = nullptr;
+    plugin_edit_plugin_id = 0;
+    plugin_edit_param_id = 0;
+    plugin_edit_track = nullptr;
 
-    channelMode = TrackMode;
+    channel_mode = TrackMode;
     single_point_automation = false;
 }
 
@@ -108,11 +108,11 @@ bool CSurf_Context::GetArm() const {
  * Pan mode
  **************************************************************************/
 void CSurf_Context::SetPanEncoderMode(const PanEncoderMode val) {
-    panEncoderMode = val;
+    pan_encoder_mode = val;
 }
 
 PanEncoderMode CSurf_Context::GetPanEncoderMode() const {
-    return panEncoderMode;
+    return pan_encoder_mode;
 }
 
 /**************************************************************************
@@ -165,7 +165,7 @@ void CSurf_Context::SetMasterFaderMode(const bool value) {
 }
 
 bool CSurf_Context::GetMasterFaderMode() const {
-    if (nbChannels > 1) {
+    if (nb_channels > 1) {
         return master_fader_mode && settings->GetMasterFaderModeEnabled();
     }
 
@@ -191,27 +191,27 @@ bool CSurf_Context::GetPanFaderMode() const {
  * Number of device channels
  **************************************************************************/
 void CSurf_Context::SetNbChannels(const int count) {
-    nbChannels = count;
+    nb_channels = count;
 }
 
 int CSurf_Context::GetNbChannels() const {
-    return last_touched_fx_mode ? nbChannels - 1 : nbChannels;
+    return last_touched_fx_mode ? nb_channels - 1 : nb_channels;
 }
 
 int CSurf_Context::GetNbBankChannels() const {
-    return last_touched_fx_mode || master_fader_mode ? nbChannels - 1 : nbChannels;
+    return last_touched_fx_mode || master_fader_mode ? nb_channels - 1 : nb_channels;
 }
 
 void CSurf_Context::TogglePanPushMode() {
-    panPushModePan = !panPushModePan;
+    pan_push_mode_pan = !pan_push_mode_pan;
 }
 
 void CSurf_Context::ResetPanPushMode() {
-    panPushModePan = true;
+    pan_push_mode_pan = true;
 }
 
 bool CSurf_Context::GetPanPushMode() const {
-    return panPushModePan;
+    return pan_push_mode_pan;
 }
 
 /**************************************************************************
@@ -225,37 +225,37 @@ void CSurf_Context::UpdateChannelManagerItemIndex(const ChannelMode channel_mode
 
 void CSurf_Context::IncrementChannelmanagerItemIndex(const ChannelMode channel_mode, const int val) {
     if (
-        channelManagerItemIndex[channel_mode] + val + (channelManagerType == Hui ? 0 : nbChannels) <
-        channelManagerItemsCount[channel_mode]
+        channel_manager_item_index[channel_mode] + val + (channel_manager_type == Hui ? 0 : nb_channels) <
+        channel_manager_items_count[channel_mode]
     ) {
-        channelManagerItemIndex[channel_mode] += val;
+        channel_manager_item_index[channel_mode] += val;
     }
 }
 
 void CSurf_Context::DecrementChannelManagerItemIndex(const ChannelMode channel_mode, const int val) {
-    if (channelManagerItemIndex[channel_mode] - val >= 0) {
-        channelManagerItemIndex[channel_mode] -= val;
+    if (channel_manager_item_index[channel_mode] - val >= 0) {
+        channel_manager_item_index[channel_mode] -= val;
     }
 }
 
 void CSurf_Context::ResetChannelManagerItemIndex(const ChannelMode channel_mode) {
-    channelManagerItemIndex[channel_mode] = 0;
+    channel_manager_item_index[channel_mode] = 0;
 }
 
 int CSurf_Context::GetChannelManagerItemIndex(const ChannelMode channel_mode) {
-    return channelManagerItemIndex[channel_mode];
+    return channel_manager_item_index[channel_mode];
 }
 
 int CSurf_Context::GetChannelManagerItemIndex(const ChannelMode channel_mode, const int max) {
-    return max < channelManagerItemIndex[channel_mode] ? max : channelManagerItemIndex[channel_mode];
+    return max < channel_manager_item_index[channel_mode] ? max : channel_manager_item_index[channel_mode];
 }
 
 void CSurf_Context::SetChannelManagerItemsCount(const ChannelMode channel_mode, const int count) {
-    channelManagerItemsCount[channel_mode] = count;
+    channel_manager_items_count[channel_mode] = count;
 }
 
 void CSurf_Context::ResetChannelManagerItemsCount(const ChannelMode channel_mode) {
-    channelManagerItemsCount[channel_mode] = 0;
+    channel_manager_items_count[channel_mode] = 0;
 }
 
 int CSurf_Context::GetPluginMaxGroupCount() {
@@ -266,20 +266,20 @@ int CSurf_Context::GetPluginMaxGroupCount() {
  * Channel modes
  **************************************************************************/
 bool CSurf_Context::IsChannelMode(const ChannelMode _channelMode) const {
-    return channelMode == _channelMode;
+    return channel_mode == _channelMode;
 }
 
 void CSurf_Context::SetChannelMode(const ChannelMode _channelMode) {
-    previousChannelMode = channelMode;
-    channelMode = _channelMode;
+    previous_channel_mode = channel_mode;
+    channel_mode = _channelMode;
 }
 
 ChannelMode CSurf_Context::GetChannelMode() const {
-    return channelMode;
+    return channel_mode;
 }
 
 ChannelMode CSurf_Context::GetPreviousChannelMode() const {
-    return previousChannelMode;
+    return previous_channel_mode;
 }
 
 void CSurf_Context::SetPreviousPluginChannelMode(const ChannelMode _channelMode) {
@@ -291,27 +291,27 @@ ChannelMode CSurf_Context::GetPreviousPluginChannelMode() const {
 }
 
 void CSurf_Context::SetPluginEditTrack(MediaTrack *track) {
-    pluginEditTrack = track;
+    plugin_edit_track = track;
 }
 
 MediaTrack *CSurf_Context::GetPluginEditTrack() const {
-    return pluginEditTrack;
+    return plugin_edit_track;
 }
 
 void CSurf_Context::SetPluginEditPluginId(const int pluginId) {
-    pluginEditPluginId = pluginId;
+    plugin_edit_plugin_id = pluginId;
 }
 
 int CSurf_Context::GetPluginEditPluginId() const {
-    return pluginEditPluginId;
+    return plugin_edit_plugin_id;
 }
 
 void CSurf_Context::SetPluginEditParamId(const int pluginId) {
-    pluginEditParamId = pluginId;
+    plugin_edit_param_id = pluginId;
 }
 
 int CSurf_Context::GetPluginEditParamId() const {
-    return pluginEditParamId;
+    return plugin_edit_param_id;
 }
 
 /**************************************************************************
@@ -345,7 +345,7 @@ int CSurf_Context::GetCurrentSelectedSendReceive() const {
  * Channel manager type
  **************************************************************************/
 void CSurf_Context::SetChannelManagerType(const ChannelManagerType type) {
-    channelManagerType = type;
+    channel_manager_type = type;
 }
 
 void CSurf_Context::SetFaderDisabled(const bool value) {
