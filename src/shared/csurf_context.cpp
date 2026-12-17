@@ -283,11 +283,11 @@ ChannelMode CSurf_Context::GetPreviousChannelMode() const {
 }
 
 void CSurf_Context::SetPreviousPluginChannelMode(const ChannelMode _channelMode) {
-    previousPluginChannelMode = _channelMode;
+    previous_plugin_channel_mode = _channelMode;
 }
 
 ChannelMode CSurf_Context::GetPreviousPluginChannelMode() const {
-    return previousPluginChannelMode;
+    return previous_plugin_channel_mode;
 }
 
 void CSurf_Context::SetPluginEditTrack(MediaTrack *track) {
