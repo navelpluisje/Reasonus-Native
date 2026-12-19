@@ -1038,6 +1038,44 @@ public:
     static bool VersionHasFeature(Features feature);
 
     //**************************************************************************************************************
+    // *  Group Related
+    // *************************************************************************************************************/
+
+    /**
+     * Chack if the given ytrack is a VCA lead
+     * @param media_track The media track to check if it is a vca lead
+     * @return true if so
+     */
+    static bool TrackIsVcaLead(MediaTrack *media_track);
+
+    /**
+     * Get the tracks group indices for the given section
+     * @param media_track Track to get the groups for
+     * @param groups Vector to write the group indices for
+     * @param group_section The group section
+     */
+    static void GetTrackGroupsBySection(
+        MediaTrack *media_track,
+        std::vector<int> &groups,
+        const std::string &group_section
+    );
+
+    /**
+     * Write the group indices of the track to the given vector
+     * @param media_track The media track to check
+     * @param vca_lead_groups The vector to write the group indexes to
+     */
+    static void GetVcaLeadTrackGroups(MediaTrack *media_track, std::vector<int> &vca_lead_groups);
+
+    /**
+     * Check if the given track is in one of the given groups
+     * @param media_track The meddia track to check for
+     * @param groups The groups we want to know this track is part of
+     * @return true if in 1 of the groups
+     */
+    static bool TrackIsInGroups(MediaTrack *media_track, std::vector<int> &groups);
+
+    //**************************************************************************************************************
     // *  Ext State related methods
     // *************************************************************************************************************/
 

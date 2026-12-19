@@ -139,6 +139,7 @@ public:
         for (int i = 0; i < context->GetNbChannels(); i++) {
             MediaTrack *media_track;
             bool is_master_track = false;
+            bool is_vca_spill_mode = false;
             int fader_value = 0;
             int valuebar_value = 0;
             std::string strPan1;
@@ -149,11 +150,14 @@ public:
             if (context->GetMasterFaderMode() && i == context->GetNbChannels() - 1) {
                 media_track = GetMasterTrack(nullptr);
                 is_master_track = true;
+            } else if (context->HasSelectedVcaSpillModeTrack() && i == context->GetNbChannels() - 1) {
+                media_track = navigator->GetVcaSpillModeLeadTrack();
+                is_vca_spill_mode = true;
             } else {
                 media_track = media_tracks.Get(i);
             }
 
-            if (media_track == nullptr || (CountTracks(nullptr) < i && !is_master_track)) {
+            if (media_track == nullptr || (CountTracks(nullptr) < i && !is_master_track && !is_vca_spill_mode)) {
                 const int index = context->GetNbChannels() - (static_cast<int>(time_code.size()) + i);
 
                 if (index < 1) {
@@ -195,7 +199,7 @@ public:
             faderport_channel->SetValueBarMode(context->GetArm() ? VALUEBAR_MODE_FILL : valuebar_mode);
             faderport_channel->SetValueBarValue(valuebar_value);
 
-            if (is_master_track) {
+            if (is_master_track || is_vca_spill_mode) {
                 faderport_channel->SetDisplayMode(DISPLAY_MODE_2, force_update);
                 faderport_channel->SetDisplayLine(
                     DISPLAY_LINE_1,
@@ -214,15 +218,15 @@ public:
                 faderport_channel->SetDisplayLine(
                     DISPLAY_LINE_3,
                     ALIGN_CENTER,
-                    strPan1.c_str(),
+                    is_vca_spill_mode ? "" : strPan1.c_str(),
                     NON_INVERT,
                     force_update
                 );
                 faderport_channel->SetDisplayLine(
                     DISPLAY_LINE_4,
                     ALIGN_CENTER,
-                    strPan2.c_str(),
-                    NON_INVERT,
+                    is_vca_spill_mode ? "VCA Lead" : strPan2.c_str(),
+                    is_vca_spill_mode ? INVERT : NON_INVERT,
                     force_update
                 );
             } else if (context->GetArm() && is_armed) {
@@ -335,21 +339,16 @@ public:
 
     void HandleSelectClick(const int index, const int value) override {
         dbc_state[index].SetValue(value > 0);
+        const MediaTrack *vca_spill_media_track = navigator->GetVcaSpillModeLeadTrack();
+        MediaTrack *media_track = navigator->GetTrackByIndex(index);
+
+        const bool is_vca_spill_mode_track = vca_spill_media_track == media_track;
 
         if (value == 0) {
             return;
         }
 
-        // We have double-clicked the select button.
-        // Check if we have vca spill mode enabled and if the current track is a VCA lead. If so, trigger it
-        if (dbc_state[index].IsActive()) {
-            ShowConsoleMsg("DoubleClick?\n");
-            return;
-        }
-
-        MediaTrack *media_track = navigator->GetTrackByIndex(index);
-
-        if (context->GetArm()) {
+        if (context->GetArm() && !is_vca_spill_mode_track) {
             if (DAW::IsTrackParent(media_track)) {
                 return;
             }
@@ -357,13 +356,26 @@ public:
             return;
         }
 
-        if (context->GetShiftChannelRight()) {
+        if (context->GetShiftChannelRight() && !is_vca_spill_mode_track) {
             DAW::SetSelectedTracksRange(media_track);
             return;
         }
 
-        if (context->GetShiftChannelLeft()) {
+        if (context->GetShiftChannelLeft() && !is_vca_spill_mode_track) {
             DAW::ToggleTrackSelected(media_track);
+            return;
+        }
+
+        // We have double-clicked the select button.
+        if (dbc_state[index].IsActive()) {
+            // Check if we have vca spill mode enabled and if the current track is a VCA lead. If so, trigger it
+            if (settings->VcaSpillModeEnabled() && DAW::TrackIsVcaLead(media_track)) {
+                context->SetVcaSpillModeTrackIndex(
+                    stoi(DAW::GetTrackIndex(media_track)) - 1,
+                    context->GetShiftChannelLeft()
+                );
+                navigator->HandleVcaSpillModeTracks();
+            }
             return;
         }
 

@@ -12,7 +12,7 @@
 
 int CSurf_Context::MOMENTARY_TIMEOUT = 500;
 
-CSurf_Context::CSurf_Context(const int nbChannels) : nb_channels(nbChannels), transport_seek_speed(0) {
+CSurf_Context::CSurf_Context(const int nbChannels) : nb_channels(nbChannels) {
     if (nbChannels == 1) {
         device = FP_V2;
     } else {
@@ -28,10 +28,13 @@ CSurf_Context::CSurf_Context(const int nbChannels) : nb_channels(nbChannels), tr
     show_time_code = false;
     master_fader_mode = false;
     pan_push_mode_pan = true;
+    pan_fader_mode = false;
     fader_disabled = false;
     plugin_edit_plugin_id = 0;
     plugin_edit_param_id = 0;
     plugin_edit_track = nullptr;
+    transport_seek_speed = 0;
+    vca_spill_mode_track_index = -1;
 
     channel_mode = TrackMode;
     single_point_automation = false;
@@ -199,7 +202,11 @@ int CSurf_Context::GetNbChannels() const {
 }
 
 int CSurf_Context::GetNbBankChannels() const {
-    return last_touched_fx_mode || master_fader_mode ? nb_channels - 1 : nb_channels;
+    return last_touched_fx_mode
+           || master_fader_mode
+           || vca_spill_mode_track_index > -1
+               ? nb_channels - 1
+               : nb_channels;
 }
 
 void CSurf_Context::TogglePanPushMode() {
@@ -217,45 +224,45 @@ bool CSurf_Context::GetPanPushMode() const {
 /**************************************************************************
  * Channel manager Item
  **************************************************************************/
-void CSurf_Context::UpdateChannelManagerItemIndex(const ChannelMode channel_mode, const int val) {
+void CSurf_Context::UpdateChannelManagerItemIndex(const ChannelMode mode, const int val) {
     val < 0
-        ? DecrementChannelManagerItemIndex(channel_mode, abs(val))
-        : IncrementChannelmanagerItemIndex(channel_mode, val);
+        ? DecrementChannelManagerItemIndex(mode, abs(val))
+        : IncrementChannelmanagerItemIndex(mode, val);
 }
 
-void CSurf_Context::IncrementChannelmanagerItemIndex(const ChannelMode channel_mode, const int val) {
+void CSurf_Context::IncrementChannelmanagerItemIndex(const ChannelMode mode, const int val) {
     if (
-        channel_manager_item_index[channel_mode] + val + (channel_manager_type == Hui ? 0 : nb_channels) <
-        channel_manager_items_count[channel_mode]
+        channel_manager_item_index[mode] + val + (channel_manager_type == Hui ? 0 : nb_channels) <
+        channel_manager_items_count[mode]
     ) {
-        channel_manager_item_index[channel_mode] += val;
+        channel_manager_item_index[mode] += val;
     }
 }
 
-void CSurf_Context::DecrementChannelManagerItemIndex(const ChannelMode channel_mode, const int val) {
-    if (channel_manager_item_index[channel_mode] - val >= 0) {
-        channel_manager_item_index[channel_mode] -= val;
+void CSurf_Context::DecrementChannelManagerItemIndex(const ChannelMode mode, const int val) {
+    if (channel_manager_item_index[mode] - val >= 0) {
+        channel_manager_item_index[mode] -= val;
     }
 }
 
-void CSurf_Context::ResetChannelManagerItemIndex(const ChannelMode channel_mode) {
-    channel_manager_item_index[channel_mode] = 0;
+void CSurf_Context::ResetChannelManagerItemIndex(const ChannelMode mode) {
+    channel_manager_item_index[mode] = 0;
 }
 
-int CSurf_Context::GetChannelManagerItemIndex(const ChannelMode channel_mode) {
-    return channel_manager_item_index[channel_mode];
+int CSurf_Context::GetChannelManagerItemIndex(const ChannelMode mode) {
+    return channel_manager_item_index[mode];
 }
 
-int CSurf_Context::GetChannelManagerItemIndex(const ChannelMode channel_mode, const int max) {
-    return max < channel_manager_item_index[channel_mode] ? max : channel_manager_item_index[channel_mode];
+int CSurf_Context::GetChannelManagerItemIndex(const ChannelMode mode, const int max) {
+    return max < channel_manager_item_index[mode] ? max : channel_manager_item_index[mode];
 }
 
-void CSurf_Context::SetChannelManagerItemsCount(const ChannelMode channel_mode, const int count) {
-    channel_manager_items_count[channel_mode] = count;
+void CSurf_Context::SetChannelManagerItemsCount(const ChannelMode mode, const int count) {
+    channel_manager_items_count[mode] = count;
 }
 
-void CSurf_Context::ResetChannelManagerItemsCount(const ChannelMode channel_mode) {
-    channel_manager_items_count[channel_mode] = 0;
+void CSurf_Context::ResetChannelManagerItemsCount(const ChannelMode mode) {
+    channel_manager_items_count[mode] = 0;
 }
 
 int CSurf_Context::GetPluginMaxGroupCount() {
@@ -412,4 +419,39 @@ void CSurf_Context::IncrementTransportSeekSpeed() {
 
 void CSurf_Context::DecrementTransportSeekSpeed() {
     transport_seek_speed = max(transport_seek_speed - 1, 1);
+}
+
+// **************************************************************************
+// * VCA Spill Mode
+// **************************************************************************/
+
+void CSurf_Context::SetVcaSpillModeTrackIndex(const int track_index, const bool skip_history) {
+    if (vca_spill_mode_track_index == track_index) {
+        // If we have no history, reset. Otherwise, we get the last item from the history
+        if (vca_spill_mode_lead_history.empty() || skip_history) {
+            if (!vca_spill_mode_lead_history.empty()) {
+                vca_spill_mode_lead_history.clear();
+            }
+
+            vca_spill_mode_track_index = -1;
+            return;
+        }
+
+        vca_spill_mode_track_index = vca_spill_mode_lead_history.back();
+        vca_spill_mode_lead_history.pop_back();
+        return;
+    }
+
+    if (vca_spill_mode_track_index > -1) {
+        vca_spill_mode_lead_history.push_back(vca_spill_mode_track_index);
+    }
+    vca_spill_mode_track_index = track_index;
+}
+
+bool CSurf_Context::HasSelectedVcaSpillModeTrack() const {
+    return vca_spill_mode_track_index > -1;
+}
+
+int CSurf_Context::GetSelectedVcaSpillModeTrack() const {
+    return vca_spill_mode_track_index;
 }

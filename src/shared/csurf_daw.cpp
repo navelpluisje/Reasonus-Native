@@ -1322,6 +1322,47 @@ bool DAW::VersionHasFeature(const Features feature) {
     return current_version >= feature_versions[feature];
 }
 
+//**************************************************************************************************************
+// *  Group Related
+// *************************************************************************************************************/
+bool DAW::TrackIsVcaLead(MediaTrack *media_track) {
+    return GetSetTrackGroupMembership(media_track, "VOLUME_VCA_LEAD", 0, -1) > 0;
+}
+
+void DAW::GetTrackGroupsBySection(MediaTrack *media_track, std::vector<int> &groups, const std::string &group_section) {
+    const int track_groups = GetSetTrackGroupMembership(media_track, group_section.c_str(), 0, -1);
+    groups.clear();
+
+    for (int i = 0; i < 32; ++i) {
+        if (track_groups & (1u << i)) {
+            // Group indices are 1-based, so we add 1
+            groups.push_back(i + 1);
+        }
+    }
+}
+
+void DAW::GetVcaLeadTrackGroups(MediaTrack *media_track, std::vector<int> &vca_lead_groups) {
+    GetTrackGroupsBySection(media_track, vca_lead_groups, "VOLUME_VCA_LEAD");
+}
+
+bool DAW::TrackIsInGroups(MediaTrack *media_track, std::vector<int> &groups) {
+    bool in_groups = false;
+    std::vector<int> vca_follow_tracks;
+    GetTrackGroupsBySection(media_track, vca_follow_tracks, "VOLUME_VCA_FOLLOW");
+
+    for (const auto group: vca_follow_tracks) {
+        if (std::find(groups.begin(), groups.end(), group) != groups.end()) {
+            in_groups = true;
+            break;
+        }
+    }
+
+    return in_groups;
+}
+
+//**************************************************************************************************************
+// *  Ext State related methods
+// *************************************************************************************************************/
 std::string DAW::GetExtState(const std::string &key, std::string default_value) {
     return HasExtState(EXT_STATE_SECTION, key.c_str())
                ? ::GetExtState(EXT_STATE_SECTION, key.c_str())

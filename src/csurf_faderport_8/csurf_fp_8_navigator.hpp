@@ -2,10 +2,11 @@
 #define CSURF_FP_8_NAVIGATOR_H_
 
 #include <map>
+#include <vector>
 #include <WDL/ptrlist.h>
-#include "../shared/csurf_reasonus_settings.hpp"
 #include "../shared/csurf_context.hpp"
 #include "../shared/csurf_project_state.hpp"
+#include "../shared/csurf_reasonus_settings.hpp"
 
 class CSurf_FP_8_Navigator {
     int track_offset = 0;
@@ -38,6 +39,11 @@ class CSurf_FP_8_Navigator {
     };
     bool multi_select_filter = false;
     std::vector<int> selected_filters;
+
+    // VCA Spill Mode related
+    WDL_PtrList<MediaTrack> vca_follow_tracks;
+    MediaTrack *vca_lead_track;
+    std::vector<int> vca_lead_groups;
 
     void UpdateMixerPosition();
 
@@ -74,6 +80,11 @@ class CSurf_FP_8_Navigator {
     bool TrackIsInBankTracks(MediaTrack *media_track);
 
     void PublishOffset();
+
+    /**************************************************************************
+    * VCA Spill Mode
+    **************************************************************************/
+    void SetVcaFollowTracks();
 
 public:
     explicit CSurf_FP_8_Navigator(CSurf_Context *context);
@@ -123,6 +134,13 @@ public:
     void RemoveFilter(int filter_index);
 
     bool HasFilter(int filter_index);
+
+    /**************************************************************************
+    * VCA Spill Mode
+    **************************************************************************/
+    void HandleVcaSpillModeTracks();
+
+    MediaTrack *GetVcaSpillModeLeadTrack() const;
 };
 
 #endif

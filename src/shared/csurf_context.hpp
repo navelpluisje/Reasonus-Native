@@ -66,6 +66,7 @@ class CSurf_Context {
     ChannelManagerType channel_manager_type{};
 
     int vca_spill_mode_track_index;
+    std::vector<int> vca_spill_mode_lead_history;
 
     ReaSonusSettings *settings;
 
@@ -294,6 +295,24 @@ public:
     void IncrementTransportSeekSpeed();
 
     void DecrementTransportSeekSpeed();
+
+    // **************************************************************************
+    // * VCA Spill Mode
+    // **************************************************************************/
+
+    /**
+     * Set the active track index for the vca spill. When selecting a lead, its Id will be stored. Every new lead will be added.
+     * When selecting the active lead again, it will close that lead. When itemsm are available in the history list, it will get the previous lead until the last one
+     * With skip history enabled an selecting the active track, it will not use the history anymore and reast instant
+     *
+     * @param track_index Track index to set as the current lead or disable
+     * @param skip_history Wether to use hostory. When selecting an active lead with history and skip_history set to true, it will ignore the history and reset instant
+     */
+    void SetVcaSpillModeTrackIndex(int track_index, bool skip_history = false);
+
+    bool HasSelectedVcaSpillModeTrack() const;
+
+    int GetSelectedVcaSpillModeTrack() const;
 };
 
 #endif

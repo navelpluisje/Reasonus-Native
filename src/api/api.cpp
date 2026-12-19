@@ -1,5 +1,6 @@
 #include "api.hpp"
 
+#include <WDL/wdltypes.h> // might be unnecessary in future
 #include <reaper_plugin_functions.h>
 #include "fp_8_control_plugin.hpp"
 #include "fp_8_control_thing_under_pointer.hpp"
