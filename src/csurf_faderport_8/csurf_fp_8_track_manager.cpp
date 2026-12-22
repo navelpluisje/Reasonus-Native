@@ -23,10 +23,10 @@ class CSurf_FP_8_TrackManager : public CSurf_FP_8_ChannelManager {
 protected:
     void GetFaderValue(
         MediaTrack *media_track,
-        int *faderValue,
-        int *valueBarValue,
-        std::string *_pan1,
-        std::string *_pan2
+        int *fader_value,
+        int *value_bar_value,
+        std::string *pan1_value,
+        std::string *pan2_value
     ) const {
         int pan_mode = 0;
         double volume = 0.0;
@@ -39,11 +39,11 @@ protected:
             pan_mode = PAN_MODE_BALANCE_PAN;
         }
 
-        *_pan1 = GetPan1String(pan1, pan_mode);
+        *pan1_value = GetPan1String(pan1, pan_mode);
         if (pan_mode != PAN_MODE_BALANCE_PAN) {
-            *_pan2 = GetPan2String(pan2, pan_mode);
+            *pan2_value = GetPan2String(pan2, pan_mode);
         } else {
-            *_pan2 = *_pan1;
+            *pan2_value = *pan1_value;
         }
 
         // get the valuebar value to determine the value to display
@@ -62,8 +62,8 @@ protected:
                 valuebar_value = volToNormalized(volume);
         }
 
-        *faderValue = static_cast<int>(volToNormalized(volume) * 16383.0);
-        *valueBarValue = static_cast<int>(valuebar_value * 127);
+        *fader_value = static_cast<int>(volToNormalized(volume) * 16383.0);
+        *value_bar_value = static_cast<int>(valuebar_value * 127);
     }
 
     static std::string GetDisplayLineValue(MediaTrack *media_track, const DisplayValue display_value) {
@@ -106,6 +106,206 @@ protected:
         }
     }
 
+    void SetMasterTrackDisplay(
+        MediaTrack *media_track,
+        const CSurf_FP_8_Track *faderport_channel,
+        const bool force_update
+    ) const {
+        double pan1 = 0.0;
+        double pan2 = 0.0;
+        int pan_mode;
+        GetTrackUIPan(media_track, &pan1, &pan2, &pan_mode);
+
+        faderport_channel->SetDisplayMode(DISPLAY_MODE_2, force_update);
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_1,
+            ALIGN_CENTER,
+            DAW::GetTrackName(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_2,
+            ALIGN_CENTER,
+            GetVolumeString(DAW::GetTrackVolume(media_track)).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_3,
+            ALIGN_CENTER,
+            GetPan1String(pan1, pan_mode).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_4,
+            ALIGN_CENTER,
+            GetPan2String(pan2, pan_mode).c_str(),
+            NON_INVERT,
+            force_update
+        );
+    }
+
+    void SetVcaLeadTrackDisplay(
+        MediaTrack *media_track,
+        const CSurf_FP_8_Track *faderport_channel,
+        const bool force_update
+    ) const {
+        const MediaTrack *vca_lead_track = navigator->GetVcaSpillModeLeadTrack();
+        faderport_channel->SetDisplayMode(DISPLAY_MODE_2, force_update);
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_1,
+            ALIGN_CENTER,
+            DAW::GetTrackName(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_2,
+            ALIGN_CENTER,
+            DAW::GetTrackIndex(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_3,
+            ALIGN_CENTER,
+            "",
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_4,
+            ALIGN_CENTER,
+            "VCA Lead",
+            vca_lead_track == media_track ? INVERT : NON_INVERT,
+            force_update
+        );
+    }
+
+    void SetArmedModeTrackDisplay(
+        MediaTrack *media_track,
+        const CSurf_FP_8_Track *faderport_channel,
+        const bool force_update
+    ) const {
+        faderport_channel->SetDisplayMode(DISPLAY_MODE_2, force_update);
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_1,
+            ALIGN_CENTER,
+            DAW::GetTrackName(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_2,
+            ALIGN_CENTER,
+            DAW::GetTrackInputName(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_3,
+            ALIGN_CENTER,
+            DAW::GetTrackMonitorMode(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_4,
+            ALIGN_CENTER,
+            DAW::GetTrackRecordingMode(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+    }
+
+    void SetTimeCodeTrackDisplay(
+        MediaTrack *media_track,
+        const CSurf_FP_8_Track *faderport_channel,
+        const std::string &time_code_value,
+        const bool force_update
+    ) const {
+        faderport_channel->SetDisplayMode(DISPLAY_MODE_0, force_update);
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_1,
+            ALIGN_LEFT,
+            DAW::GetTrackName(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_2,
+            ALIGN_CENTER,
+            DAW::GetTrackIndex(media_track).c_str(),
+            NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_3, ALIGN_CENTER,
+            time_code_value.c_str(),
+            INVERT,
+            force_update
+        );
+    }
+
+    void SetRegularTrackDisplay(
+        MediaTrack *media_track,
+        const CSurf_FP_8_Track *faderport_channel,
+        const bool force_update
+    ) const {
+        const std::array<int, 4> display_line_values = context->GetDisplayLineValues();
+        const std::array<int, 4> display_align_values = context->GetDisplayAlignValues();
+        const std::array<int, 4> display_invert_values = context->GetDisplayInvertValues();
+
+        // Just the reular track layout.
+        // Get display mode and display line options.
+        faderport_channel->SetDisplayMode(
+            static_cast<DisplayMode>(settings->GetTrackDisplay()),
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_1,
+            static_cast<Alignment>(display_align_values[DISPLAY_LINE_1]),
+            GetDisplayLineValue(
+                media_track,
+                static_cast<DisplayValue>(display_line_values[DISPLAY_LINE_1])
+            ).c_str(),
+            display_invert_values[DISPLAY_LINE_1] > 0 ? INVERT : NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_2,
+            static_cast<Alignment>(display_align_values[DISPLAY_LINE_2]),
+            GetDisplayLineValue(
+                media_track,
+                static_cast<DisplayValue>(display_line_values[DISPLAY_LINE_2])
+            ).c_str(),
+            display_invert_values[DISPLAY_LINE_2] > 0 ? INVERT : NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_3,
+            static_cast<Alignment>(display_align_values[DISPLAY_LINE_3]),
+            GetDisplayLineValue(
+                media_track,
+                static_cast<DisplayValue>(display_line_values[DISPLAY_LINE_3])
+            ).c_str(),
+            display_invert_values[DISPLAY_LINE_3] > 0 ? INVERT : NON_INVERT,
+            force_update
+        );
+        faderport_channel->SetDisplayLine(
+            DISPLAY_LINE_4,
+            static_cast<Alignment>(display_align_values[DISPLAY_LINE_4]),
+            GetDisplayLineValue(
+                media_track,
+                static_cast<DisplayValue>(display_line_values[DISPLAY_LINE_4])
+            ).c_str(),
+            display_invert_values[DISPLAY_LINE_4] > 0 ? INVERT : NON_INVERT,
+            force_update
+        );
+    }
+
 public:
     CSurf_FP_8_TrackManager(
         const std::vector<CSurf_FP_8_Track *> &tracks,
@@ -120,6 +320,7 @@ public:
 
     void UpdateTracks(bool force_update) override {
         const WDL_PtrList<MediaTrack> media_tracks = navigator->GetBankTracks();
+        WDL_PtrList<MediaTrack> vca_lead_tracks;
         std::vector<std::string> time_code;
         const auto valuebar_mode = static_cast<ValuebarMode>(
             stoi(context->GetSetting("displays", "track-value-bar-mode"))
@@ -136,6 +337,10 @@ public:
             time_code = DAW::GetProjectTime(settings->GetOverwriteTimeCode(), settings->GetSurfaceTimeCode());
         }
 
+        if (context->IsVcaSpillMultiMode()) {
+            vca_lead_tracks = navigator->GetVcaLeadBankTracks();
+        }
+
         for (int i = 0; i < context->GetNbChannels(); i++) {
             MediaTrack *media_track;
             bool is_master_track = false;
@@ -145,13 +350,25 @@ public:
             std::string strPan1;
             std::string strPan2;
 
-            const CSurf_FP_8_Track *faderport_channel = tracks.at(i);
+            CSurf_FP_8_Track *faderport_channel = tracks.at(i);
 
             if (context->GetMasterFaderMode() && i == context->GetNbChannels() - 1) {
                 media_track = GetMasterTrack(nullptr);
                 is_master_track = true;
-            } else if (context->HasSelectedVcaSpillModeTrack() && i == context->GetNbChannels() - 1) {
+            } else if (
+                !context->IsVcaSpillMultiMode()
+                && context->HasSelectedVcaSpillModeTrack()
+                && i == context->GetNbChannels() - 1
+            ) {
                 media_track = navigator->GetVcaSpillModeLeadTrack();
+                is_vca_spill_mode = true;
+            } else if (
+                context->IsVcaSpillMultiMode()
+                && i >= context->GetNbChannels() - settings->GetVcaSpillModeMultiLeadCount()
+            ) {
+                media_track = vca_lead_tracks.Get(
+                    i - (context->GetNbChannels() - settings->GetVcaSpillModeMultiLeadCount())
+                );
                 is_vca_spill_mode = true;
             } else {
                 media_track = media_tracks.Get(i);
@@ -199,137 +416,21 @@ public:
             faderport_channel->SetValueBarMode(context->GetArm() ? VALUEBAR_MODE_FILL : valuebar_mode);
             faderport_channel->SetValueBarValue(valuebar_value);
 
-            if (is_master_track || is_vca_spill_mode) {
-                faderport_channel->SetDisplayMode(DISPLAY_MODE_2, force_update);
-                faderport_channel->SetDisplayLine(
-                    DISPLAY_LINE_1,
-                    ALIGN_CENTER,
-                    DAW::GetTrackName(media_track).c_str(),
-                    NON_INVERT,
-                    force_update
-                );
-                faderport_channel->SetDisplayLine(
-                    DISPLAY_LINE_2,
-                    ALIGN_CENTER,
-                    DAW::GetTrackIndex(media_track).c_str(),
-                    NON_INVERT,
-                    force_update
-                );
-                faderport_channel->SetDisplayLine(
-                    DISPLAY_LINE_3,
-                    ALIGN_CENTER,
-                    is_vca_spill_mode ? "" : strPan1.c_str(),
-                    NON_INVERT,
-                    force_update
-                );
-                faderport_channel->SetDisplayLine(
-                    DISPLAY_LINE_4,
-                    ALIGN_CENTER,
-                    is_vca_spill_mode ? "VCA Lead" : strPan2.c_str(),
-                    is_vca_spill_mode ? INVERT : NON_INVERT,
-                    force_update
-                );
+            if (is_master_track) {
+                SetMasterTrackDisplay(media_track, faderport_channel, force_update);
+            } else if (is_vca_spill_mode) {
+                SetVcaLeadTrackDisplay(media_track, faderport_channel, force_update);
             } else if (context->GetArm() && is_armed) {
-                faderport_channel->SetDisplayMode(DISPLAY_MODE_2, force_update);
-                faderport_channel->SetDisplayLine(
-                    DISPLAY_LINE_1,
-                    ALIGN_CENTER,
-                    DAW::GetTrackName(media_track).c_str(),
-                    NON_INVERT,
-                    force_update
-                );
-                faderport_channel->SetDisplayLine(
-                    DISPLAY_LINE_2,
-                    ALIGN_CENTER,
-                    DAW::GetTrackInputName(media_track).c_str(),
-                    NON_INVERT,
-                    force_update
-                );
-                faderport_channel->SetDisplayLine(
-                    DISPLAY_LINE_3,
-                    ALIGN_CENTER,
-                    DAW::GetTrackMonitorMode(media_track).c_str(),
-                    NON_INVERT,
-                    force_update
-                );
-                faderport_channel->SetDisplayLine(
-                    DISPLAY_LINE_4,
-                    ALIGN_CENTER,
-                    DAW::GetTrackRecordingMode(media_track).c_str(),
-                    NON_INVERT,
-                    force_update
-                );
+                SetArmedModeTrackDisplay(media_track, faderport_channel, force_update);
             } else {
                 faderport_channel->SetVuMeterValue(DAW::GetTrackSurfacePeakInfo(media_track), true);
                 const int index = context->GetNbBankChannels() - (static_cast<int>(time_code.size()) + i);
 
+                // If the index is below 1, we have a timcode display
                 if (index < 1) {
-                    faderport_channel->SetDisplayMode(DISPLAY_MODE_0, force_update);
-                    faderport_channel->SetDisplayLine(
-                        DISPLAY_LINE_1,
-                        ALIGN_LEFT,
-                        DAW::GetTrackName(media_track).c_str(),
-                        NON_INVERT,
-                        force_update
-                    );
-                    faderport_channel->SetDisplayLine(
-                        DISPLAY_LINE_2,
-                        ALIGN_CENTER,
-                        DAW::GetTrackIndex(media_track).c_str(),
-                        NON_INVERT,
-                        force_update
-                    );
-                    faderport_channel->SetDisplayLine(
-                        DISPLAY_LINE_3, ALIGN_CENTER,
-                        time_code.at(abs(index)).c_str(),
-                        INVERT,
-                        force_update
-                    );
+                    SetTimeCodeTrackDisplay(media_track, faderport_channel, time_code.at(abs(index)), force_update);
                 } else {
-                    // Just the reular track layout.
-                    // Get display mode and display line options.
-                    faderport_channel->SetDisplayMode(static_cast<DisplayMode>(settings->GetTrackDisplay()),
-                                                      force_update);
-                    faderport_channel->SetDisplayLine(
-                        DISPLAY_LINE_1,
-                        static_cast<Alignment>(display_align_values[DISPLAY_LINE_1]),
-                        GetDisplayLineValue(
-                            media_track,
-                            static_cast<DisplayValue>(display_line_values[DISPLAY_LINE_1])
-                        ).c_str(),
-                        display_invert_values[DISPLAY_LINE_1] > 0 ? INVERT : NON_INVERT,
-                        force_update
-                    );
-                    faderport_channel->SetDisplayLine(
-                        DISPLAY_LINE_2,
-                        static_cast<Alignment>(display_align_values[DISPLAY_LINE_2]),
-                        GetDisplayLineValue(
-                            media_track,
-                            static_cast<DisplayValue>(display_line_values[DISPLAY_LINE_2])
-                        ).c_str(),
-                        display_invert_values[DISPLAY_LINE_2] > 0 ? INVERT : NON_INVERT,
-                        force_update
-                    );
-                    faderport_channel->SetDisplayLine(
-                        DISPLAY_LINE_3,
-                        static_cast<Alignment>(display_align_values[DISPLAY_LINE_3]),
-                        GetDisplayLineValue(
-                            media_track,
-                            static_cast<DisplayValue>(display_line_values[DISPLAY_LINE_3])
-                        ).c_str(),
-                        display_invert_values[DISPLAY_LINE_3] > 0 ? INVERT : NON_INVERT,
-                        force_update
-                    );
-                    faderport_channel->SetDisplayLine(
-                        DISPLAY_LINE_4,
-                        static_cast<Alignment>(display_align_values[DISPLAY_LINE_4]),
-                        GetDisplayLineValue(
-                            media_track,
-                            static_cast<DisplayValue>(display_line_values[DISPLAY_LINE_4])
-                        ).c_str(),
-                        display_invert_values[DISPLAY_LINE_4] > 0 ? INVERT : NON_INVERT,
-                        force_update
-                    );
+                    SetRegularTrackDisplay(media_track, faderport_channel, force_update);
                 }
             }
         }
@@ -339,14 +440,14 @@ public:
 
     void HandleSelectClick(const int index, const int value) override {
         dbc_state[index].SetValue(value > 0);
+        if (value == 0) {
+            return;
+        }
+
         const MediaTrack *vca_spill_media_track = navigator->GetVcaSpillModeLeadTrack();
         MediaTrack *media_track = navigator->GetTrackByIndex(index);
 
         const bool is_vca_spill_mode_track = vca_spill_media_track == media_track;
-
-        if (value == 0) {
-            return;
-        }
 
         if (context->GetArm() && !is_vca_spill_mode_track) {
             if (DAW::IsTrackParent(media_track)) {
@@ -369,7 +470,8 @@ public:
         // We have double-clicked the select button.
         if (dbc_state[index].IsActive()) {
             // Check if we have vca spill mode enabled and if the current track is a VCA lead. If so, trigger it
-            if (settings->VcaSpillModeEnabled() && DAW::TrackIsVcaLead(media_track)) {
+            if (settings->VcaSpillModeEnabled() &&
+                DAW::TrackIsVcaLead(media_track)) {
                 context->SetVcaSpillModeTrackIndex(
                     stoi(DAW::GetTrackIndex(media_track)) - 1,
                     context->GetShiftChannelLeft()

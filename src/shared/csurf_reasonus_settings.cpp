@@ -303,6 +303,10 @@ bool ReaSonusSettings::VcaSpillModeEnabled() {
     return stoi(settings["surface"]["vca-spill-mode-enabled"]);
 }
 
+int ReaSonusSettings::GetVcaSpillModeMultiLeadCount() {
+    return stoi(settings["surface"]["vca-spill-mode-multi-lead-count"]);
+}
+
 bool ReaSonusSettings::UseAutomationColors() {
     return settings["surface"]["use-automation-colors"] == "1";
 }

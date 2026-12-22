@@ -42,14 +42,16 @@ class CSurf_FP_8_Navigator {
 
     // VCA Spill Mode related
     WDL_PtrList<MediaTrack> vca_follow_tracks;
+    WDL_PtrList<MediaTrack> vca_lead_tracks;
     MediaTrack *vca_lead_track;
     std::vector<int> vca_lead_groups;
+    int vca_lead_offset = 0;
 
     void UpdateMixerPosition();
 
-    void GetAllVisibleTracks(WDL_PtrList<MediaTrack> &tracks, bool &hasSolo, bool &hasMute);
+    void GetAllVisibleTracks(bool &hasSolo, bool &hasMute);
 
-    void SetTrackUIVisibility(const std::map<int, bool> &tracks) const;
+    void SetTrackUIVisibility(const std::map<int, bool> &visible_tracks) const;
 
     void HandleAllTracksFilter();
 
@@ -86,12 +88,16 @@ class CSurf_FP_8_Navigator {
     **************************************************************************/
     void SetVcaFollowTracks();
 
+    void SetVcaLeadTracks();
+
 public:
     explicit CSurf_FP_8_Navigator(CSurf_Context *context);
 
     MediaTrack *GetTrackByIndex(int index);
 
     WDL_PtrList<MediaTrack> GetBankTracks();
+
+    WDL_PtrList<MediaTrack> GetVcaLeadBankTracks();
 
     bool IsTrackTouched(const MediaTrack *media_track, int is_pan);
 
@@ -141,6 +147,10 @@ public:
     void HandleVcaSpillModeTracks();
 
     MediaTrack *GetVcaSpillModeLeadTrack() const;
+
+    void IncrementVcaSpillModeOffset(int count);
+
+    void DecrementVcaSpillModeOffset(int count);
 };
 
 #endif

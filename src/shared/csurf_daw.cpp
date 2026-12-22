@@ -74,8 +74,50 @@ void DAW::ToggleTrackSoloed(MediaTrack *media_track) {
     );
 }
 
+void DAW::SetTrackSoloUnique(MediaTrack *media_track) {
+    Main_OnCommandEx(40340, 0, nullptr); // Track: Un-solo all tracks
+    ToggleTrackSoloed(media_track);
+}
+
 bool DAW::IsTrackSelected(MediaTrack *media_track) {
     return ::IsTrackSelected(media_track);
+}
+
+void DAW::ToggleTrackSelected(MediaTrack *media_track) {
+    SetTrackSelected(media_track, !IsTrackSelected(media_track));
+}
+
+void DAW::SetUniqueSelectedTrack(MediaTrack *media_track) {
+    if (media_track != nullptr) {
+        UnSelectAllTracks();
+        SetTrackSelected(media_track, true);
+        CSurf_OnSelectedChange(media_track, 1); // this will automatically update the surface
+        if (!::IsTrackVisible(media_track, true)) {
+            SetMixerScroll(media_track);
+        }
+    }
+}
+
+void DAW::SetSelectedTracksRange(MediaTrack *media_track) {
+    int const index = static_cast<int>(GetMediaTrackInfo_Value(media_track, "IP_TRACKNUMBER"));
+    const int selected_track_count = CountSelectedTracks(nullptr);
+    const int first_index = static_cast<int>(
+        GetMediaTrackInfo_Value(GetSelectedTrack(nullptr, 0), "IP_TRACKNUMBER")
+    );
+    const int last_index = static_cast<int>(
+        GetMediaTrackInfo_Value(GetSelectedTrack(nullptr, selected_track_count - 1), "IP_TRACKNUMBER")
+    );
+    const int start_index = index < first_index
+                                ? index
+                                : index < last_index // NOLINT(*-avoid-nested-conditional-operator)
+                                      ? last_index
+                                      : first_index;
+    const int end_index = index < first_index ? first_index : index;
+
+    for (int i = start_index - 1; i < end_index; i++) {
+        MediaTrack *selectable_track = GetTrack(nullptr, i);
+        SetTrackSelected(selectable_track, true);
+    }
 }
 
 bool DAW::IsTrackParent(MediaTrack *media_track) {
@@ -109,6 +151,14 @@ int DAW::GetTrackPanMode(MediaTrack *media_track) {
         return PAN_MODE_BALANCE_PAN;
     }
     return panMode;
+}
+
+void DAW::SetTrackPan1(MediaTrack *media_track, const double value) {
+    CSurf_SetSurfacePan(media_track, CSurf_OnPanChange(media_track, value, false), nullptr);
+}
+
+void DAW::SetTrackPan2(MediaTrack *media_track, const double value) {
+    SetMediaTrackInfo_Value(media_track, "D_WIDTH", CSurf_OnWidthChange(media_track, value, false));
 }
 
 std::string DAW::GetTrackName(MediaTrack *media_track) {
@@ -229,48 +279,6 @@ ButtonColor DAW::GetTrackColor(MediaTrack *media_track) {
     return color;
 }
 
-void DAW::ToggleTrackSelected(MediaTrack *media_track) {
-    SetTrackSelected(media_track, !IsTrackSelected(media_track));
-}
-
-void DAW::SetUniqueSelectedTrack(MediaTrack *media_track) {
-    if (media_track != nullptr) {
-        UnSelectAllTracks();
-        SetTrackSelected(media_track, true);
-        CSurf_OnSelectedChange(media_track, 1); // this will automatically update the surface
-        if (!::IsTrackVisible(media_track, true)) {
-            SetMixerScroll(media_track);
-        }
-    }
-}
-
-void DAW::SetTrackSoloUnique(MediaTrack *media_track) {
-    Main_OnCommandEx(40340, 0, nullptr); // Track: Un-solo all tracks
-    ToggleTrackSoloed(media_track);
-}
-
-void DAW::SetSelectedTracksRange(MediaTrack *media_track) {
-    int const index = static_cast<int>(GetMediaTrackInfo_Value(media_track, "IP_TRACKNUMBER"));
-    const int selected_track_count = CountSelectedTracks(nullptr);
-    const int first_index = static_cast<int>(
-        GetMediaTrackInfo_Value(GetSelectedTrack(nullptr, 0), "IP_TRACKNUMBER")
-    );
-    const int last_index = static_cast<int>(
-        GetMediaTrackInfo_Value(GetSelectedTrack(nullptr, selected_track_count - 1), "IP_TRACKNUMBER")
-    );
-    const int start_index = index < first_index
-                                ? index
-                                : index < last_index // NOLINT(*-avoid-nested-conditional-operator)
-                                      ? last_index
-                                      : first_index;
-    const int end_index = index < first_index ? first_index : index;
-
-    for (int i = start_index - 1; i < end_index; i++) {
-        MediaTrack *selectable_track = GetTrack(nullptr, i);
-        SetTrackSelected(selectable_track, true);
-    }
-}
-
 double DAW::GetTrackPeakInfo(MediaTrack *media_track) {
     if (media_track != nullptr) {
         return (Track_GetPeakInfo(media_track, 0) + Track_GetPeakInfo(media_track, 1)) / 2;
@@ -282,24 +290,16 @@ int DAW::GetTrackSurfacePeakInfo(MediaTrack *media_track) {
     return static_cast<int>(volToNormalized(GetTrackPeakInfo(media_track)) * 127.0);
 }
 
-void DAW::SetTrackPan1(MediaTrack *media_track, const double value) {
-    CSurf_SetSurfacePan(media_track, CSurf_OnPanChange(media_track, value, false), nullptr);
-}
-
-void DAW::SetTrackPan2(MediaTrack *media_track, const double value) {
-    SetMediaTrackInfo_Value(media_track, "D_WIDTH", CSurf_OnWidthChange(media_track, value, false));
-}
-
-void DAW::SetTrackVolume(MediaTrack *media_track, const double value) {
-    CSurf_SetSurfaceVolume(media_track, CSurf_OnVolumeChange(media_track, value, false), nullptr);
-}
-
 double DAW::GetTrackVolume(MediaTrack *media_track) {
     double volume;
     double pan1 = 0.0;
     GetTrackUIVolPan(media_track, &volume, &pan1);
 
     return volume;
+}
+
+void DAW::SetTrackVolume(MediaTrack *media_track, const double value) {
+    CSurf_SetSurfaceVolume(media_track, CSurf_OnVolumeChange(media_track, value, false), nullptr);
 }
 
 double DAW::GetTrackPan1(MediaTrack *media_track) {
@@ -579,12 +579,12 @@ int DAW::GetTrackReceiveMode(MediaTrack *media_track, const int receive) {
     return static_cast<int>(GetTrackSendInfo_Value(media_track, SEND_MODE_RECEIVE, receive, "I_SENDMODE"));
 }
 
-int DAW::GetTrackReceiveAutoMode(MediaTrack *media_track, const int receive) {
-    return static_cast<int>(GetTrackSendInfo_Value(media_track, SEND_MODE_RECEIVE, receive, "I_AUTOMODE"));
-}
-
 std::string DAW::GetTrackSurfaceReceiveMode(MediaTrack *media_track, const int receive) {
     return GetSendModeString(GetTrackReceiveMode(media_track, receive));
+}
+
+int DAW::GetTrackReceiveAutoMode(MediaTrack *media_track, const int receive) {
+    return static_cast<int>(GetTrackSendInfo_Value(media_track, SEND_MODE_RECEIVE, receive, "I_AUTOMODE"));
 }
 
 std::string DAW::GetTrackSurfaceReceiveAutoMode(MediaTrack *media_track, const int receive) {
@@ -1101,36 +1101,6 @@ void DAW::InsertEnvelopePoint(
     ::InsertEnvelopePoint(env, position, value, point_shape, tension, true, &sort);
 }
 
-bool DAW::MediaItemHasMidi(MediaItem *media_item) {
-    bool has_midi = false;
-
-    for (int i = 0; i < GetMediaItemNumTakes(media_item); i++) {
-        MediaItem_Take *take = GetMediaItemTake(media_item, i);
-        has_midi = TakeIsMIDI(take);
-
-        if (has_midi) {
-            break;
-        }
-    }
-
-    return has_midi;
-}
-
-bool DAW::MediaItemHasAudio(MediaItem *media_item) {
-    bool has_audio = false;
-
-    for (int i = 0; i < GetMediaItemNumTakes(media_item); i++) {
-        MediaItem_Take *take = GetMediaItemTake(media_item, i);
-        has_audio = !TakeIsMIDI(take);
-
-        if (has_audio) {
-            break;
-        }
-    }
-
-    return has_audio;
-}
-
 int DAW::GetProjectTimeMode() {
     int size = 0;
     int time_mode_index = projectconfig_var_getoffs("projtimemode2", &size);
@@ -1261,6 +1231,36 @@ std::string DAW::GetProjectName() {
     return project_name;
 }
 
+bool DAW::MediaItemHasMidi(MediaItem *media_item) {
+    bool has_midi = false;
+
+    for (int i = 0; i < GetMediaItemNumTakes(media_item); i++) {
+        MediaItem_Take *take = GetMediaItemTake(media_item, i);
+        has_midi = TakeIsMIDI(take);
+
+        if (has_midi) {
+            break;
+        }
+    }
+
+    return has_midi;
+}
+
+bool DAW::MediaItemHasAudio(MediaItem *media_item) {
+    bool has_audio = false;
+
+    for (int i = 0; i < GetMediaItemNumTakes(media_item); i++) {
+        MediaItem_Take *take = GetMediaItemTake(media_item, i);
+        has_audio = !TakeIsMIDI(take);
+
+        if (has_audio) {
+            break;
+        }
+    }
+
+    return has_audio;
+}
+
 void DAW::EditSave() {
     Main_SaveProject(nullptr, false);
 }
@@ -1322,13 +1322,13 @@ bool DAW::VersionHasFeature(const Features feature) {
     return current_version >= feature_versions[feature];
 }
 
-//**************************************************************************************************************
-// *  Group Related
-// *************************************************************************************************************/
 bool DAW::TrackIsVcaLead(MediaTrack *media_track) {
     return GetSetTrackGroupMembership(media_track, "VOLUME_VCA_LEAD", 0, -1) > 0;
 }
 
+//**************************************************************************************************************
+// *  Group Related
+// *************************************************************************************************************/
 void DAW::GetTrackGroupsBySection(MediaTrack *media_track, std::vector<int> &groups, const std::string &group_section) {
     const int track_groups = GetSetTrackGroupMembership(media_track, group_section.c_str(), 0, -1);
     groups.clear();

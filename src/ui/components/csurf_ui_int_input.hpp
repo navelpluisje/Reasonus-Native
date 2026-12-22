@@ -1,5 +1,4 @@
-#ifndef CSURF_FP_UI_INT_INPUT_H_
-#define CSURF_FP_UI_INT_INPUT_H_
+#pragma once
 
 #include <reaper_imgui_functions.h>
 #include <string>
@@ -38,7 +37,8 @@ static void ReaSonusIntInput(
             ImGui::ChildFlags_FrameStyle | ImGui::ChildFlags_AutoResizeY
         )) {
             UiStyledElements::PushReaSonusInputStyle(m_ctx);
-            if (ImGui::SliderInt(m_ctx, ("##" + label).c_str(), &local_value, v_min, v_max, format.c_str())) {
+            if (ImGui::InputInt(m_ctx, ("##" + label).c_str(), &local_value)) {
+                local_value = minmax(v_min, local_value, v_max);
                 *value = local_value;
             }
             UiStyledElements::PopReaSonusInputStyle(m_ctx);
@@ -50,7 +50,7 @@ static void ReaSonusIntInput(
     UiStyledElements::PopReaSonusFieldGroupStyle(m_ctx);
 }
 
-static void RenderinfoIntInput(
+static void RenderInfoIntInput(
     ImGui_Context *m_ctx,
     CSurf_UI_Assets *assets,
     const std::string &label,
@@ -72,5 +72,3 @@ static void RenderinfoIntInput(
     ImGui::SetCursorPosY(m_ctx, ImGui::GetCursorPosY(m_ctx) + 4);
     ImGui::Dummy(m_ctx, 0, 0);
 }
-
-#endif

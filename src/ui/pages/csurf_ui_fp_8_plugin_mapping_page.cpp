@@ -12,7 +12,7 @@
 #include "../components/csurf_ui_developer_filter_form.hpp"
 #include "../components/csurf_ui_goto_input.hpp"
 #include "../components/csurf_ui_icon_button.hpp"
-#include "../components/csurf_ui_int_input.hpp"
+#include "../components/csurf_ui_int_slider.hpp"
 #include "../components/csurf_ui_page_title.hpp"
 #include "../components/csurf_ui_pagination_button.hpp"
 #include "../components/csurf_ui_plugin_selectable.hpp"
@@ -1424,7 +1424,7 @@ public :
 
                 ImGui::SameLine(m_ctx);
 
-                ReaSonusIntInput(
+                ReaSonusIntSlider(
                     m_ctx,
                     i18n->t("mapping", "edit.select.param.steps"),
                     &select_nb_steps,

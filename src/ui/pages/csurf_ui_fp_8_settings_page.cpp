@@ -10,6 +10,7 @@
 #include "../components/csurf_ui_color_picker.hpp"
 #include "../components/csurf_ui_combo_input.hpp"
 #include "../components/csurf_ui_image_combo_input.hpp"
+#include "../components/csurf_ui_int_slider.hpp"
 #include "../components/csurf_ui_int_input.hpp"
 #include "../components/csurf_ui_page_title.hpp"
 #include "../utils/csurf_ui_button_width.hpp"
@@ -34,9 +35,6 @@ class CSurf_FP_8_SettingsPage : public CSurf_SettingsPage { // NOLINT(*-use-inte
     bool setting_momentary_mute_solo;
     bool setting_fader_reset;
     int setting_track_color_brightness = 25;
-    bool setting_instant_multi_select_filter;
-    bool setting_filter_custom_color;
-    bool setting_filter_project_filters;
     bool setting_master_fader_mode;
     bool setting_mute_master_on_fwd_rwd;
     bool setting_sends_respect_slots;
@@ -44,7 +42,6 @@ class CSurf_FP_8_SettingsPage : public CSurf_SettingsPage { // NOLINT(*-use-inte
     int setting_transport_fwd_rwd_button_tap_action;
     int setting_transport_fwd_rwd_button_hold_action;
     int setting_transport_fwd_rwd_default_tempo;
-    bool setting_vca_spill_mode;
 
     // Automation
     bool setting_use_automation_colors;
@@ -56,6 +53,14 @@ class CSurf_FP_8_SettingsPage : public CSurf_SettingsPage { // NOLINT(*-use-inte
     int setting_single_point_mode_shape;
     double setting_single_bezier_tension;
     bool setting_single_point_button_blink;
+
+    // Filters
+    bool setting_instant_multi_select_filter;
+    bool setting_filter_custom_color;
+    bool setting_filter_project_filters;
+
+    bool setting_vca_spill_mode;
+    int setting_vca_spill_mode_multi_lead_count;
 
     // Plugins
     bool setting_disable_plugins;
@@ -460,7 +465,7 @@ public:
                         i18n->t("settings", "fader-reset.tooltip")
                     );
 
-                    RenderinfoIntInput(
+                    RenderinfoIntSlider(
                         m_ctx,
                         assets,
                         i18n->t("settings", "track-color-brightness.label"),
@@ -502,31 +507,6 @@ public:
                         i18n->t("settings", "mute-master-on-fwd-rwd.label"),
                         &setting_mute_master_on_fwd_rwd,
                         i18n->t("settings", "mute-master-on-fwd-rwd.tooltip")
-                    );
-
-                    ImGui::EndChild(m_ctx);
-                }
-
-                if (ImGui::BeginChild(
-                    m_ctx,
-                    "vca-spill-mode-settings",
-                    0.0,
-                    0.0,
-                    ImGui::ChildFlags_FrameStyle | ImGui::ChildFlags_AutoResizeY
-                )) {
-                    ReaSonusPageTitle(
-                        m_ctx,
-                        assets,
-                        i18n->t("settings", "vca-spill-mode.label"),
-                        true
-                    );
-
-                    RenderInfoCheckbox(
-                        m_ctx,
-                        assets,
-                        i18n->t("settings", "vca-spill-mode-enable.label"),
-                        &setting_vca_spill_mode,
-                        i18n->t("settings", "vca-spill-mode-enable.tooltip")
                     );
 
                     ImGui::EndChild(m_ctx);
@@ -593,7 +573,7 @@ public:
                 transport_fwd_rwd_button_tap_combo->Render();
                 transport_fwd_rwd_button_hold_combo->Render();
 
-                RenderinfoIntInput(
+                RenderinfoIntSlider(
                     m_ctx,
                     assets,
                     i18n->t("settings", "transport-fwd-rwd-default-tempo.label"),
@@ -807,7 +787,7 @@ public:
             ImGui::SetCursorPosY(m_ctx, ImGui::GetCursorPosY(m_ctx) + 16);
             ImGui::GetContentRegionAvail(m_ctx, &width, &height);
 
-            if (ImGui::BeginChild(m_ctx, "settings-display-left", width / 2 - 8, 0.0, ImGui::ChildFlags_None)) {
+            if (ImGui::BeginChild(m_ctx, "settings-filters-left", width / 2 - 8, 0.0, ImGui::ChildFlags_None)) {
                 UiStyledElements::PushReaSonusGroupStyle(m_ctx, false);
                 if (ImGui::BeginChild(
                     m_ctx,
@@ -849,7 +829,50 @@ public:
 
                     ImGui::EndChild(m_ctx);
                 }
+                UiStyledElements::PopReaSonusGroupStyle(m_ctx);
 
+                ImGui::EndChild(m_ctx);
+            }
+
+            ImGui::SameLine(m_ctx);
+
+            if (ImGui::BeginChild(m_ctx, "settings-display-right", 0.0, 0.0, ImGui::ChildFlags_None)) {
+                UiStyledElements::PushReaSonusGroupStyle(m_ctx, false);
+                if (ImGui::BeginChild(
+                    m_ctx,
+                    "vca-spill-mode-settings",
+                    0.0,
+                    0.0,
+                    ImGui::ChildFlags_FrameStyle | ImGui::ChildFlags_AutoResizeY
+                )) {
+                    ReaSonusPageTitle(
+                        m_ctx,
+                        assets,
+                        i18n->t("settings", "vca-spill-mode.label"),
+                        true
+                    );
+
+                    RenderInfoCheckbox(
+                        m_ctx,
+                        assets,
+                        i18n->t("settings", "vca-spill-mode-enable.label"),
+                        &setting_vca_spill_mode,
+                        i18n->t("settings", "vca-spill-mode-enable.tooltip")
+                    );
+
+                    RenderInfoIntInput(
+                        m_ctx,
+                        assets,
+                        i18n->t("settings", "vca-spill-mode-multi-lead-count.label"),
+                        &setting_vca_spill_mode_multi_lead_count,
+                        2,
+                        settings->GetSurface() / 2,
+                        i18n->t("settings", "vca-spill-mode-multi-lead-count.tooltip"),
+                        "%d%"
+                    );
+
+                    ImGui::EndChild(m_ctx);
+                }
                 UiStyledElements::PopReaSonusGroupStyle(m_ctx);
 
                 ImGui::EndChild(m_ctx);
@@ -919,7 +942,7 @@ public:
                     i18n->t("settings", "untouch-after-learn.tooltip")
                 );
 
-                RenderinfoIntInput(
+                RenderinfoIntSlider(
                     m_ctx,
                     assets,
                     i18n->t("settings", "plugin-step-size.label"),
@@ -1227,6 +1250,7 @@ public:
         settings->SetSetting("surface", "transport-fwd-rwd-button-hold", setting_transport_fwd_rwd_button_hold_action);
         settings->SetSetting("surface", "transport-fwd-rwd-default-tempo", setting_transport_fwd_rwd_default_tempo);
         settings->SetSetting("surface", "vca-spill-mode-enabled", setting_vca_spill_mode);
+        settings->SetSetting("surface", "vca-spill-mode-multi-lead-count", setting_vca_spill_mode_multi_lead_count);
 
         settings->SetSetting("surface", "use-automation-single-point", setting_use_single_point_mode);
         settings->SetSetting("surface", "overwrite-automation-point-shape", setting_overwrite_single_point_shape);
@@ -1312,6 +1336,7 @@ public:
         setting_transport_fwd_rwd_button_hold_action = settings->GetTransportFwdRwdButtonHoldAction();
         setting_transport_fwd_rwd_default_tempo = settings->GetTransportFwdRwdDefaultTempo();
         setting_vca_spill_mode = settings->VcaSpillModeEnabled();
+        setting_vca_spill_mode_multi_lead_count = settings->GetVcaSpillModeMultiLeadCount();
 
         const auto iterator = std::find(
             latch_preview_action_indexes.begin(),

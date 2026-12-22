@@ -359,23 +359,34 @@ public:
         }
 
         switch (session_type) {
-            case Channel:
+            case Channel: {
+                if (context->IsVcaSpillMultiMode() && context->GetShiftLeft()) {
+                    trackNavigator->IncrementVcaSpillModeOffset(1);
+                }
                 trackNavigator->IncrementOffset(context->GetShiftLeft() ? context->GetNbBankChannels() : 1);
                 break;
-            case Zoom:
+            }
+
+            case Zoom: {
                 context->GetShiftLeft()
                     ? Main_OnCommandAsyncEx(40111, 0, nullptr) // View: Zoom in vertical
                     : Main_OnCommandAsyncEx(1012, 0, nullptr); // View: Zoom in horizontal
                 break;
-            case Scroll:
+            }
+
+            case Scroll: {
                 context->GetShiftLeft()
                     ? Main_OnCommandAsyncEx(40141, 0, nullptr)  // View: Scroll view left
                     : Main_OnCommandAsyncEx(40139, 0, nullptr); // View: Scroll view up
                 break;
-            case Bank:
+            }
+
+            case Bank: {
                 trackNavigator->IncrementOffset(context->GetShiftLeft() ? 1 : context->GetNbBankChannels());
                 break;
-            case Master:
+            }
+
+            case Master: {
                 context->GetShiftLeft()
                     ? IncrementMasterPan(value, true)
                     : context->GetShiftRight()
@@ -383,10 +394,14 @@ public:
                           : Main_OnCommandStringEx("_XENAKIOS_NUDMASVOL1DBU", 0, nullptr);
                 // Xenakios/SWS: Nudge master volume 1 dB up;
                 break;
-            case Click:
+            }
+
+            case Click: {
                 IncrementMetronomeVolume();
                 break;
-            case Section:
+            }
+
+            case Section: {
                 context->GetShiftLeft()
                     ? Main_OnCommandAsyncEx(40105, 0, nullptr) // View: Move cursor right one pixel
                     : context->GetShiftRight()
@@ -394,11 +409,14 @@ public:
                           // Time selection: Move cursor right, creating time selection
                           : Main_OnCommandAsyncEx(41044, 0, nullptr); // Move edit cursor forward one beat
                 break;
-            case Marker:
+            }
+
+            case Marker: {
                 context->GetShiftLeft()
                     ? Main_OnCommandAsyncEx(40105, 0, nullptr)  // View: Move cursor right one pixel
                     : Main_OnCommandAsyncEx(41044, 0, nullptr); // Move edit cursor forward one beat
                 break;
+            }
         }
     }
 
@@ -409,23 +427,34 @@ public:
         }
 
         switch (session_type) {
-            case Channel:
+            case Channel: {
+                if (context->IsVcaSpillMultiMode() && context->GetShiftLeft()) {
+                    trackNavigator->DecrementVcaSpillModeOffset(1);
+                }
                 trackNavigator->DecrementOffset(context->GetShiftLeft() ? context->GetNbBankChannels() : 1);
                 break;
-            case Zoom:
+            }
+
+            case Zoom: {
                 context->GetShiftLeft()
                     ? Main_OnCommandAsyncEx(40112, 0, nullptr) // View: Zoom out vertical
                     : Main_OnCommandAsyncEx(1011, 0, nullptr); // View: Zoom out horizontal
                 break;
-            case Scroll:
+            }
+
+            case Scroll: {
                 context->GetShiftLeft()
                     ? Main_OnCommandAsyncEx(40140, 0, nullptr)  // View: Scroll view right
                     : Main_OnCommandAsyncEx(40138, 0, nullptr); // View: Scroll view down
                 break;
-            case Bank:
+            }
+
+            case Bank: {
                 trackNavigator->DecrementOffset(context->GetShiftLeft() ? 1 : context->GetNbBankChannels());
                 break;
-            case Master:
+            }
+
+            case Master: {
                 context->GetShiftLeft()
                     ? DecrementMasterPan(value, true)
                     : context->GetShiftRight()
@@ -433,10 +462,14 @@ public:
                           : Main_OnCommandStringEx("_XENAKIOS_NUDMASVOL1DBD", 0, nullptr);
                 // Xenakios/SWS: Nudge master volume 1 dB down
                 break;
-            case Click:
+            }
+
+            case Click: {
                 DecrementMetronomeVolume();
                 break;
-            case Section:
+            }
+
+            case Section: {
                 context->GetShiftLeft()
                     ? Main_OnCommandAsyncEx(40104, 0, nullptr)
                     // View: Move cursor left one pixel, View: Move cursor right one pixel
@@ -446,13 +479,16 @@ public:
                           : Main_OnCommandAsyncEx(41045, 0, nullptr);
                 // Move edit cursor back one beat, Move edit cursor forward one beat
                 break;
-            case Marker:
+            }
+
+            case Marker: {
                 context->GetShiftLeft()
                     ? Main_OnCommandAsyncEx(40104, 0, nullptr)
                     // View: Move cursor left one pixel, View: Move cursor right one pixel
                     : Main_OnCommandAsyncEx(41045, 0, nullptr);
                 // Move edit cursor back one beat, Move edit cursor forward one beat
                 break;
+            }
         }
     }
 

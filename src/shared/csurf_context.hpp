@@ -67,6 +67,7 @@ class CSurf_Context {
 
     int vca_spill_mode_track_index;
     std::vector<int> vca_spill_mode_lead_history;
+    bool vca_spill_multi_mode;
 
     ReaSonusSettings *settings;
 
@@ -176,6 +177,8 @@ public:
      * @return int The number of bank channels
      */
     [[nodiscard]] int GetNbBankChannels() const;
+
+    int GetNbVcaFollowBankChannels() const;
 
     void TogglePanPushMode();
 
@@ -309,6 +312,10 @@ public:
      * @param skip_history Wether to use hostory. When selecting an active lead with history and skip_history set to true, it will ignore the history and reset instant
      */
     void SetVcaSpillModeTrackIndex(int track_index, bool skip_history = false);
+
+    void ToggleVcaSpillMultiMode();
+
+    bool IsVcaSpillMultiMode() const;
 
     bool HasSelectedVcaSpillModeTrack() const;
 

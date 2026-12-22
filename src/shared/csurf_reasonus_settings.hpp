@@ -138,6 +138,7 @@ class ReaSonusSettings {
         {"surface", "start-with-track-send-mode", "0"},
         {"surface", "start-with-track-plugin-mode", "0"},
         {"surface", "vca-spill-mode-enabled", "0"},
+        {"surface", "vca-spill-mode-multi-lead-count", "4"},
 
         {"displays", "track", "8"},
         {"displays", "track-lines", "0,4,2,3"},
@@ -382,6 +383,8 @@ public:
     int GetTransportFwdRwdDefaultTempo();
 
     bool VcaSpillModeEnabled();
+
+    int GetVcaSpillModeMultiLeadCount();
 
     /**
      * Settings for the FaderPort 2

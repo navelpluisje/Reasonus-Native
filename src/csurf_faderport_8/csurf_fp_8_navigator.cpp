@@ -1,7 +1,7 @@
 #include "csurf_fp_8_navigator.hpp"
-#include "../shared/csurf_daw.hpp"
 #include "csurf_fp_8_navigator_filters.hpp"
 #include "../shared/csurf.h"
+#include "../shared/csurf_daw.hpp"
 
 void CSurf_FP_8_Navigator::UpdateMixerPosition() {
     const WDL_PtrList<MediaTrack> bank = GetBankTracks();
@@ -10,7 +10,7 @@ void CSurf_FP_8_Navigator::UpdateMixerPosition() {
     DAW::SetTcpScroll(media_track);
 }
 
-void CSurf_FP_8_Navigator::GetAllVisibleTracks(WDL_PtrList<MediaTrack> &tracks, bool &hasSolo, bool &hasMute) {
+void CSurf_FP_8_Navigator::GetAllVisibleTracks(bool &hasSolo, bool &hasMute) {
     tracks.Empty();
     bool _solo = false;
     bool _mute = false;
@@ -37,12 +37,12 @@ void CSurf_FP_8_Navigator::GetAllVisibleTracks(WDL_PtrList<MediaTrack> &tracks, 
     hasMute = _mute;
 }
 
-void CSurf_FP_8_Navigator::SetTrackUIVisibility(const std::map<int, bool> &tracks) const {
+void CSurf_FP_8_Navigator::SetTrackUIVisibility(const std::map<int, bool> &visible_tracks) const {
     PreventUIRefresh(1);
 
     bool set_next_visible_track_selected = false;
 
-    for (const auto &[index, visible]: tracks) {
+    for (const auto &[index, visible]: visible_tracks) {
         MediaTrack *media_track = GetTrack(nullptr, index);
         SetMediaTrackInfo_Value(media_track, "B_SHOWINMIXER", static_cast<double>(visible));
 
@@ -298,19 +298,32 @@ MediaTrack *CSurf_FP_8_Navigator::GetTrackByIndex(const int index) {
     if (context->GetMasterFaderMode() && index == context->GetNbChannels() - 1) {
         return GetMasterTrack(nullptr);
     }
-    if (context->HasSelectedVcaSpillModeTrack() && index == context->GetNbChannels() - 1) {
+
+    if (
+        !context->IsVcaSpillMultiMode()
+        && context->HasSelectedVcaSpillModeTrack()
+        && index == context->GetNbChannels() - 1
+    ) {
         return vca_lead_track;
     }
+
+    if (
+        context->IsVcaSpillMultiMode()
+        && index >= context->GetNbBankChannels()
+    ) {
+        return vca_lead_tracks.Get(index - context->GetNbBankChannels());
+    }
+
     const WDL_PtrList<MediaTrack> bank = GetBankTracks();
     return bank.Get(index);
 }
 
 WDL_PtrList<MediaTrack> CSurf_FP_8_Navigator::GetBankTracks() {
     WDL_PtrList<MediaTrack> bank;
-    const int channel_count = context->GetNbBankChannels();
 
-    if (vca_lead_track == nullptr) {
-        GetAllVisibleTracks(tracks, has_solo, has_mute);
+    if (!context->IsVcaSpillMultiMode() && vca_lead_track == nullptr) {
+        const int channel_count = context->GetNbBankChannels();
+        GetAllVisibleTracks(has_solo, has_mute);
 
         for (int i = track_offset; i < track_offset + channel_count; i++) {
             if (i > track_offset + channel_count) {
@@ -320,6 +333,7 @@ WDL_PtrList<MediaTrack> CSurf_FP_8_Navigator::GetBankTracks() {
             }
         }
     } else {
+        const int channel_count = context->GetNbVcaFollowBankChannels();
         DAW::GetVcaLeadTrackGroups(vca_lead_track, vca_lead_groups);
         SetVcaFollowTracks();
 
@@ -329,6 +343,22 @@ WDL_PtrList<MediaTrack> CSurf_FP_8_Navigator::GetBankTracks() {
             } else {
                 bank.Add(vca_follow_tracks.Get(i));
             }
+        }
+    }
+
+    return bank;
+}
+
+WDL_PtrList<MediaTrack> CSurf_FP_8_Navigator::GetVcaLeadBankTracks() {
+    WDL_PtrList<MediaTrack> bank;
+    SetVcaLeadTracks();
+    const int channel_count = settings->GetVcaSpillModeMultiLeadCount();
+    // logInteger("vca_lead_tracks", vca_lead_tracks.GetSize());
+    for (int i = vca_lead_offset; i <= vca_lead_offset + channel_count; i++) {
+        if (i > vca_lead_offset + channel_count) {
+            bank.Add(nullptr);
+        } else {
+            bank.Add(vca_lead_tracks.Get(i));
         }
     }
 
@@ -567,6 +597,24 @@ MediaTrack *CSurf_FP_8_Navigator::GetVcaSpillModeLeadTrack() const {
     return vca_lead_track;
 }
 
+void CSurf_FP_8_Navigator::IncrementVcaSpillModeOffset(const int count) {
+    if (vca_lead_offset + count <= vca_lead_tracks.GetSize() - settings->GetVcaSpillModeMultiLeadCount()) {
+        vca_lead_offset += count;
+    } else if (tracks.GetSize() < settings->GetVcaSpillModeMultiLeadCount()) {
+        vca_lead_offset = 0;
+    } else {
+        vca_lead_offset = vca_lead_tracks.GetSize() - settings->GetVcaSpillModeMultiLeadCount();
+    }
+}
+
+void CSurf_FP_8_Navigator::DecrementVcaSpillModeOffset(const int count) {
+    if (vca_lead_offset - count >= 0) {
+        vca_lead_offset -= count;
+    } else {
+        vca_lead_offset = 0;
+    }
+}
+
 void CSurf_FP_8_Navigator::SetVcaFollowTracks() {
     vca_follow_tracks.Empty();
     for (int i = 0; i < CountTracks(nullptr); i++) {
@@ -574,6 +622,17 @@ void CSurf_FP_8_Navigator::SetVcaFollowTracks() {
 
         if (DAW::TrackIsInGroups(media_track, vca_lead_groups)) {
             vca_follow_tracks.Add(media_track);
+        }
+    }
+}
+
+void CSurf_FP_8_Navigator::SetVcaLeadTracks() {
+    vca_lead_tracks.Empty();
+    for (int i = 0; i < CountTracks(nullptr); i++) {
+        MediaTrack *media_track = GetTrack(nullptr, i);
+
+        if (DAW::TrackIsVcaLead(media_track)) {
+            vca_lead_tracks.Add(media_track);
         }
     }
 }

@@ -35,6 +35,7 @@ CSurf_Context::CSurf_Context(const int nbChannels) : nb_channels(nbChannels) {
     plugin_edit_track = nullptr;
     transport_seek_speed = 0;
     vca_spill_mode_track_index = -1;
+    vca_spill_multi_mode = false;
 
     channel_mode = TrackMode;
     single_point_automation = false;
@@ -202,11 +203,23 @@ int CSurf_Context::GetNbChannels() const {
 }
 
 int CSurf_Context::GetNbBankChannels() const {
-    return last_touched_fx_mode
-           || master_fader_mode
-           || vca_spill_mode_track_index > -1
-               ? nb_channels - 1
-               : nb_channels;
+    if (last_touched_fx_mode
+        || master_fader_mode
+        || (vca_spill_mode_track_index > -1 && !IsVcaSpillMultiMode())
+    ) {
+        return nb_channels - 1;
+    }
+
+    if (IsVcaSpillMultiMode()) {
+        return nb_channels - settings->GetVcaSpillModeMultiLeadCount();
+    }
+
+    return nb_channels;
+}
+
+int CSurf_Context::GetNbVcaFollowBankChannels() const {
+    const int vca_lead_track_count = IsVcaSpillMultiMode() ? settings->GetVcaSpillModeMultiLeadCount() : 1;
+    return nb_channels - vca_lead_track_count;
 }
 
 void CSurf_Context::TogglePanPushMode() {
@@ -426,7 +439,7 @@ void CSurf_Context::DecrementTransportSeekSpeed() {
 // **************************************************************************/
 
 void CSurf_Context::SetVcaSpillModeTrackIndex(const int track_index, const bool skip_history) {
-    if (vca_spill_mode_track_index == track_index) {
+    if (!vca_spill_multi_mode && vca_spill_mode_track_index == track_index) {
         // If we have no history, reset. Otherwise, we get the last item from the history
         if (vca_spill_mode_lead_history.empty() || skip_history) {
             if (!vca_spill_mode_lead_history.empty()) {
@@ -442,10 +455,27 @@ void CSurf_Context::SetVcaSpillModeTrackIndex(const int track_index, const bool 
         return;
     }
 
-    if (vca_spill_mode_track_index > -1) {
+    if (!vca_spill_multi_mode && vca_spill_mode_track_index > -1) {
         vca_spill_mode_lead_history.push_back(vca_spill_mode_track_index);
     }
     vca_spill_mode_track_index = track_index;
+}
+
+void CSurf_Context::ToggleVcaSpillMultiMode() {
+    vca_spill_multi_mode = !vca_spill_multi_mode;
+
+    if (!vca_spill_multi_mode) {
+        vca_spill_mode_track_index = -1;
+        vca_spill_multi_mode = false;
+
+        if (!vca_spill_mode_lead_history.empty()) {
+            vca_spill_mode_lead_history.clear();
+        }
+    }
+}
+
+bool CSurf_Context::IsVcaSpillMultiMode() const {
+    return vca_spill_multi_mode;
 }
 
 bool CSurf_Context::HasSelectedVcaSpillModeTrack() const {

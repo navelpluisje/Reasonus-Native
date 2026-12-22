@@ -5,11 +5,12 @@
 
 class CSurf_FP_8_MixManager {
     CSurf_Context *context;
-    CSurf_FP_8_Navigator *trackNavigator;
-    CSurf_FP_8_FaderManager *faderManager;
+    CSurf_FP_8_Navigator *track_navigator;
+    CSurf_FP_8_FaderManager *fader_manager;
     midi_Output *m_midiout;
 
-    NavigatorFilter trackFilter = TrackAllFilter;
+    NavigatorFilter track_filter = TrackAllFilter;
+    NavigatorFilter previous_track_filter = TrackAllFilter;
     ReaSonusSettings *settings = ReaSonusSettings::GetInstance(FP_8);
 
     CSurf_ColorButton *mixAudioButton;
@@ -23,7 +24,7 @@ class CSurf_FP_8_MixManager {
 
 protected:
     void SetButtonValues(const bool force = false) const {
-        const NavigatorFilter track_filter = trackNavigator->GetTrackFilter();
+        const NavigatorFilter track_filter = track_navigator->GetTrackFilter();
 
         mixAudioButton->SetValue(
             track_filter == TrackWithAudioFilter
@@ -77,7 +78,7 @@ protected:
     }
 
     void SetButtonColors(const bool force = false) const {
-        const NavigatorFilter track_filter = trackNavigator->GetTrackFilter();
+        const NavigatorFilter track_filter = track_navigator->GetTrackFilter();
 
         mixAudioButton->SetColor(
             track_filter == TrackReceivesFilter
@@ -118,17 +119,17 @@ protected:
     }
 
     void SetTrackFilter(const NavigatorFilter filter) {
-        trackFilter = filter;
-        trackNavigator->SetMultiSelectFilter(filter == TrackCustomMultiSelectFilter);
+        track_filter = filter;
+        track_navigator->SetMultiSelectFilter(filter == TrackCustomMultiSelectFilter);
     }
 
 public:
     CSurf_FP_8_MixManager(
         CSurf_Context *context,
-        CSurf_FP_8_Navigator *trackNavigator,
-        CSurf_FP_8_FaderManager *faderManager,
+        CSurf_FP_8_Navigator *track_navigator,
+        CSurf_FP_8_FaderManager *fader_manager,
         midi_Output *m_midiout
-    ) : context(context), trackNavigator(trackNavigator), faderManager(faderManager), m_midiout(m_midiout) {
+    ) : context(context), track_navigator(track_navigator), fader_manager(fader_manager), m_midiout(m_midiout) {
         mixAudioButton = new CSurf_ColorButton(ButtonColorWhite, BTN_AUDIO, BTN_VALUE_OFF, this->m_midiout);
         mixViButton = new CSurf_ColorButton(ButtonColorWhite, BTN_VI, BTN_VALUE_OFF, this->m_midiout);
         mixBusButton = new CSurf_ColorButton(ButtonColorWhite, BTN_BUS, BTN_VALUE_OFF, this->m_midiout);
@@ -151,64 +152,72 @@ public:
         SetButtonColors(force);
     }
 
-    void HandleMixAudioButton(const int value) {
+    void HandleMixAudioButton(const int value) const {
         if (value == 0) {
             return;
         }
 
         if (context->GetShiftRight()) {
-            trackNavigator->HandleFilter(TrackReceivesFilter);
+            track_navigator->HandleFilter(TrackReceivesFilter);
         } else if (context->GetShiftLeft()) {
-            trackNavigator->HandleFilter(TrackSendsFilter);
-            faderManager->ResetMixButtonClick();
+            track_navigator->HandleFilter(TrackSendsFilter);
+            fader_manager->ResetMixButtonClick();
         } else {
-            trackNavigator->HandleFilter(TrackWithAudioFilter);
+            track_navigator->HandleFilter(TrackWithAudioFilter);
         }
 
-        faderManager->ResetMixButtonClick();
+        fader_manager->ResetMixButtonClick();
     }
 
-    void HandleMixViButton(const int value) {
+    void HandleMixViButton(const int value) const {
         if (value == 0) {
             return;
         }
 
         if (context->GetShiftLeft()) {
-            trackNavigator->HandleFilter(TrackWithMidiFilter);
+            track_navigator->HandleFilter(TrackWithMidiFilter);
         } else {
-            trackNavigator->HandleFilter(TrackInstrumentsFilter);
+            track_navigator->HandleFilter(TrackInstrumentsFilter);
         }
 
-        faderManager->ResetMixButtonClick();
+        fader_manager->ResetMixButtonClick();
     }
 
-    void HandleMixBusButton(const int value) {
+    void HandleMixBusButton(const int value) const {
         if (value == 0) {
             return;
         }
 
         if (context->GetShiftRight()) {
-            trackNavigator->HandleFilter(TrackAllFoldersFilter);
+            track_navigator->HandleFilter(TrackAllFoldersFilter);
         } else if (context->GetShiftLeft()) {
-            trackNavigator->HandleFilter(TrackHarwareOutputFilter);
+            track_navigator->HandleFilter(TrackHarwareOutputFilter);
         } else {
-            trackNavigator->HandleFilter(TrackTopFoldersFilter);
+            track_navigator->HandleFilter(TrackTopFoldersFilter);
         }
 
-        faderManager->ResetMixButtonClick();
+        fader_manager->ResetMixButtonClick();
     }
 
     void HandleMixVcaButton(const int value) {
         if (value == 0) {
             return;
         }
-
         if (context->GetShiftLeft()) {
-            trackNavigator->HandleFilter(TrackEffectsFilter);
+            track_navigator->HandleFilter(TrackEffectsFilter);
+        } else if (settings->VcaSpillModeEnabled()) {
+            if (context->IsVcaSpillMultiMode()) {
+                track_navigator->HandleFilter(previous_track_filter);
+            } else {
+                previous_track_filter = track_navigator->GetTrackFilter();
+                track_navigator->HandleFilter(TrackIsVcaFilter);
+            }
+            context->ToggleVcaSpillMultiMode();
+            track_navigator->HandleVcaSpillModeTracks();
         } else {
-            trackNavigator->HandleFilter(TrackIsVcaFilter);
+            track_navigator->HandleFilter(TrackIsVcaFilter);
         }
-        faderManager->ResetMixButtonClick();
+        fader_manager->ResetMixButtonClick();
     }
 
     void HandleMixAllButton(const int value) {
@@ -218,22 +227,22 @@ public:
 
         if (context->GetShiftRight()) {
             // We do not have multi select enabled yet, so lets go
-            if (trackFilter != TrackCustomMultiSelectFilter || context->GetChannelMode() != MixMode) {
+            if (track_filter != TrackCustomMultiSelectFilter || context->GetChannelMode() != MixMode) {
                 mixAllButton->SetColor(ButtonColorGreen);
-                faderManager->HandleMixAllButtonClick();
-                trackFilter = TrackCustomMultiSelectFilter;
+                fader_manager->HandleMixAllButtonClick();
+                track_filter = TrackCustomMultiSelectFilter;
             } else {
-                trackNavigator->HandleFilter(TrackCustomMultiSelectFilter);
-                faderManager->ResetMixButtonClick();
+                track_navigator->HandleFilter(TrackCustomMultiSelectFilter);
+                fader_manager->ResetMixButtonClick();
             }
-            trackNavigator->SetMultiSelectFilter(true);
-            trackNavigator->SetTrackFilter(TrackCustomMultiSelectFilter);
+            track_navigator->SetMultiSelectFilter(true);
+            track_navigator->SetTrackFilter(TrackCustomMultiSelectFilter);
         } else if (context->GetShiftLeft()) {
-            faderManager->HandleMixAllButtonClick();
-            trackNavigator->SetTrackFilter(TrackCustomFilter);
+            fader_manager->HandleMixAllButtonClick();
+            track_navigator->SetTrackFilter(TrackCustomFilter);
         } else {
-            trackNavigator->HandleFilter(TrackAllFilter);
-            faderManager->ResetMixButtonClick();
+            track_navigator->HandleFilter(TrackAllFilter);
+            fader_manager->ResetMixButtonClick();
         }
     }
 

@@ -9,7 +9,7 @@
 #include "../components/csurf_ui_checkbox.hpp"
 #include "../components/csurf_ui_color_picker.hpp"
 #include "../components/csurf_ui_combo_input.hpp"
-#include "../components/csurf_ui_int_input.hpp"
+#include "../components/csurf_ui_int_slider.hpp"
 #include "../components/csurf_ui_page_title.hpp"
 #include "../utils/csurf_ui_button_width.hpp"
 #include "../windows/csurf_ui_fp_v2_control_panel.hpp"
@@ -510,7 +510,7 @@ public:
                     transport_fwd_rwd_button_tap_combo->Render();
                     transport_fwd_rwd_button_hold_combo->Render();
 
-                    RenderinfoIntInput(
+                    RenderinfoIntSlider(
                         m_ctx,
                         assets,
                         i18n->t("settings", "transport-fwd-rwd-default-tempo.label"),
