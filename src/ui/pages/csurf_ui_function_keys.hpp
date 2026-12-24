@@ -1,5 +1,4 @@
-#ifndef CSURF_UI_FUNCTION_KEYS_PAGE_H
-#define CSURF_UI_FUNCTION_KEYS_PAGE_H
+#pragma once
 
 #include <vector>
 #include "../csurf_ui_page_content.hpp"
@@ -58,5 +57,3 @@ public:
 
     void RenderFP8FunctionGroup();
 };
-
-#endif

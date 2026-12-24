@@ -73,4 +73,12 @@ constexpr unsigned char reasonus_valuebar_off_file[] = {
 #include "../../lib/assets/value-bar-off.ipp"
 };
 
+constexpr unsigned char reasonus_functions_buttons[] = {
+#include "../../lib/assets/functions-buttons.ipp"
+};
+
+constexpr unsigned char reasonus_functions_pedal[] = {
+#include "../../lib/assets/functions-pedal.ipp"
+};
+
 #endif

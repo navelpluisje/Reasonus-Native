@@ -3,6 +3,7 @@ target_sources(${PROJECT_NAME}
         pages/csurf_ui_about.cpp
         csurf_ui_styles_elements.cpp
         pages/csurf_ui_function_keys.cpp
+        pages/csurf_ui_fp_8_function_keys.cpp
         windows/csurf_ui_plugin_mapping_converter.cpp
         windows/csurf_ui_translation_editor.cpp
         csurf_ui_assets.cpp

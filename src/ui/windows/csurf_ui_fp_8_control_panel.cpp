@@ -6,9 +6,9 @@
 #include "../components/csurf_ui_menu_button.hpp"
 #include "../pages/csurf_ui_about.cpp"
 #include "../pages/csurf_ui_fp_8_custom_filters_page.cpp"
+#include "../pages/csurf_ui_fp_8_function_keys.hpp"
 #include "../pages/csurf_ui_fp_8_plugin_mapping_page.cpp"
 #include "../pages/csurf_ui_fp_8_settings_page.cpp"
-#include "../pages/csurf_ui_function_keys.hpp"
 
 constexpr auto g_name{"ReaSonus Native 8/16 Control Panel"};
 
@@ -110,11 +110,11 @@ void ReaSonus8ControlPanel::SetPageContent() {
 
         switch (current_page) {
             case FUNCTIONS_PAGE:
-                CSurf_UI_FunctionKeysPage::querying_actions = false;
-                CSurf_UI_FunctionKeysPage::selected_function = -1;
-                CSurf_UI_FunctionKeysPage::selected_action = -1;
+                CSurf_UI_FP8_FunctionKeysPage::querying_actions = false;
+                CSurf_UI_FP8_FunctionKeysPage::selected_function = -1;
+                CSurf_UI_FP8_FunctionKeysPage::selected_action = -1;
 
-                page_content = new CSurf_UI_FunctionKeysPage(m_ctx, assets, FP_8);
+                page_content = new CSurf_UI_FP8_FunctionKeysPage(m_ctx, assets);
                 break;
 
             case FILTERS_PAGE:
@@ -278,7 +278,7 @@ void ReaSonus8ControlPanel::Frame() // NOLINT(*-function-cognitive-complexity)
                 }
                 ImGui::EndChild(m_ctx);
             }
-            
+
             if (current_page != 4) {
                 ReaSonusButtonBar(
                     m_ctx,

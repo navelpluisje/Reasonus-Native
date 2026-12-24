@@ -59,6 +59,8 @@ class CSurf_UI_Assets {
     ImGui_Image *valuebar_mode_fill;
     ImGui_Image *valuebar_mode_spread;
     ImGui_Image *valuebar_mode_off;
+    ImGui_Image *functions_buttons;
+    ImGui_Image *functions_pedal;
 
     // Filters
     ImGui_TextFilter *combo_filter;
@@ -80,6 +82,10 @@ public:
     [[nodiscard]] ImGui_Image *GetDisplayMode(int display_mode) const;
 
     [[nodiscard]] ImGui_Image *GetValueBarType(int valuebar_mode) const;
+
+    [[nodiscard]] ImGui_Image *GetFunctionButtons() const;
+
+    [[nodiscard]] ImGui_Image *GetFunctionPedal() const;
 
     [[nodiscard]] ImGui_TextFilter *GetReaComboFilter() const;
 

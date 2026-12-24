@@ -1,5 +1,6 @@
-#include "csurf_ui_assets.hpp"
 #include "csurf_ui_assets.h"
+#include "csurf_ui_assets.hpp"
+#include "reaper_imgui_functions.h"
 #include "../controls/csurf_display_resources.hpp"
 #include "../controls/csurf_valuebar_resources.hpp"
 
@@ -22,86 +23,129 @@ CSurf_UI_Assets::CSurf_UI_Assets(ImGui_Context *m_ctx)
         sizeof(reasonus_icons_file));
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(icon_font));
 
-    reasonus_logo = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                  reasonus_logo_file),
-                                              sizeof(reasonus_logo_file));
+    reasonus_logo = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_logo_file),
+        sizeof(reasonus_logo_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(reasonus_logo));
 
-    display_mode_0 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_0_file),
-                                               sizeof(reasonus_display_mode_0_file));
+    display_mode_0 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_0_file),
+        sizeof(reasonus_display_mode_0_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_0));
 
-    display_mode_1 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_1_file),
-                                               sizeof(reasonus_display_mode_1_file));
+    display_mode_1 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_1_file),
+        sizeof(reasonus_display_mode_1_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_1));
 
-    display_mode_2 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_2_file),
-                                               sizeof(reasonus_display_mode_2_file));
+    display_mode_2 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_2_file),
+        sizeof(reasonus_display_mode_2_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_2));
 
-    display_mode_3 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_3_file),
-                                               sizeof(reasonus_display_mode_3_file));
+    display_mode_3 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_3_file),
+        sizeof(reasonus_display_mode_3_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_3));
 
-    display_mode_4 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_4_file),
-                                               sizeof(reasonus_display_mode_4_file));
+    display_mode_4 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_4_file),
+        sizeof(reasonus_display_mode_4_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_4));
 
-    display_mode_5 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_5_file),
-                                               sizeof(reasonus_display_mode_5_file));
+    display_mode_5 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_5_file),
+        sizeof(reasonus_display_mode_5_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_5));
 
-    display_mode_6 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_6_file),
-                                               sizeof(reasonus_display_mode_6_file));
+    display_mode_6 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_6_file),
+        sizeof(reasonus_display_mode_6_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_6));
 
-    display_mode_7 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_7_file),
-                                               sizeof(reasonus_display_mode_7_file));
+    display_mode_7 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_7_file),
+        sizeof(reasonus_display_mode_7_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_7));
 
-    display_mode_8 = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                   reasonus_display_mode_8_file),
-                                               sizeof(reasonus_display_mode_8_file));
+    display_mode_8 = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_display_mode_8_file),
+        sizeof(reasonus_display_mode_8_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(display_mode_8));
 
-    valuebar_mode_normal = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                         reasonus_valuebar_normal_file),
-                                                     sizeof(reasonus_valuebar_normal_file));
+    valuebar_mode_normal = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_valuebar_normal_file),
+        sizeof(reasonus_valuebar_normal_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(valuebar_mode_normal));
 
-    valuebar_mode_bipolar = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                          reasonus_valuebar_bipolar_file),
-                                                      sizeof(reasonus_valuebar_bipolar_file));
+    valuebar_mode_bipolar = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_valuebar_bipolar_file),
+        sizeof(reasonus_valuebar_bipolar_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(valuebar_mode_bipolar));
 
-    valuebar_mode_fill = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                       reasonus_valuebar_fill_file),
-                                                   sizeof(reasonus_valuebar_fill_file));
+    valuebar_mode_fill = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_valuebar_fill_file),
+        sizeof(reasonus_valuebar_fill_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(valuebar_mode_fill));
 
-    valuebar_mode_spread = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                         reasonus_valuebar_spread_file),
-                                                     sizeof(reasonus_valuebar_spread_file));
+    valuebar_mode_spread = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_valuebar_spread_file),
+        sizeof(reasonus_valuebar_spread_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(valuebar_mode_spread));
 
-    valuebar_mode_off = ImGui::CreateImageFromMem(reinterpret_cast<const char *>(
-                                                      reasonus_valuebar_off_file),
-                                                  sizeof(reasonus_valuebar_off_file));
+    valuebar_mode_off = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_valuebar_off_file),
+        sizeof(reasonus_valuebar_off_file)
+    );
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(valuebar_mode_off));
 
+    functions_buttons = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_functions_buttons),
+        sizeof(reasonus_functions_buttons)
+    );
+    ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(functions_buttons));
+
+    functions_pedal = ImGui::CreateImageFromMem(
+        reinterpret_cast<const char *>(
+            reasonus_functions_pedal),
+        sizeof(reasonus_functions_pedal)
+    );
+    ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(functions_pedal));
 
     combo_filter = ImGui::CreateTextFilter("");
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(combo_filter));
 
-    const char *callback = "EventChar < 48 || EventChar > 57 ? EventChar = 0;";
+    const auto *callback = "EventChar < 48 || EventChar > 57 ? EventChar = 0;";
     onlyDigitsFilter = ImGui::CreateFunctionFromEEL(callback);
     ImGui::Attach(m_ctx, reinterpret_cast<ImGui_Resource *>(onlyDigitsFilter));
 }
@@ -178,6 +222,13 @@ ImGui_Image *CSurf_UI_Assets::GetValueBarType(const int valuebar_mode) const {
     }
 }
 
+ImGui_Image *CSurf_UI_Assets::GetFunctionButtons() const {
+    return functions_buttons;
+}
+
+ImGui_Image *CSurf_UI_Assets::GetFunctionPedal() const {
+    return functions_pedal;
+}
 
 ImGui_TextFilter *CSurf_UI_Assets::GetReaComboFilter() const {
     return combo_filter;
